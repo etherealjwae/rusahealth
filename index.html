@@ -1,0 +1,2534 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KLINIK RUSABAYA - Sistem Informasi Pemeriksaan Kesehatan</title>
+  <meta name="claude:search" content="Purwarupa sistem informasi klinik bergaya aplikasi ponsel untuk pendaftaran, pemeriksaan, pelayanan obat, dan panel admin.">
+  <!-- Google Fonts: Poppins -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Poppins', 'sans-serif'],
+          },
+          colors: {
+            navy: '#0A316B',
+            navyDark: '#062554',
+            tealBright: '#48E5E5',
+            blueRoyal: '#0047AB',
+            bgSoft: '#F4F6F9',
+            greenAction: '#37D080',
+            greenBright: '#7CD957',
+            yellowBadge: '#F8DF6A',
+            grayBadge: '#ADB8C7',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background-color: #E2E8F0;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    /* Mobile App Container Frame */
+    .app-shell {
+      width: 100%;
+      max-width: 460px;
+      min-height: 100vh;
+      background-color: #F4F6F9;
+      position: relative;
+      overflow-x: hidden;
+      box-shadow: 0 20px 50px rgba(0, 40, 100, 0.15);
+    }
+
+    /* Splash / Main Menu Gradient (Screen 1) */
+    .splash-gradient {
+      background: linear-gradient(135deg, #4CE0E0 0%, #249AD6 48%, #0047AB 100%);
+    }
+
+    /* Curved Header Gradient (Screens 2, 4, 5, 6, 7) */
+    .header-gradient {
+      background: linear-gradient(125deg, #4CE0E0 0%, #1D8FD1 45%, #0047AB 100%);
+      border-bottom-left-radius: 30px;
+      border-bottom-right-radius: 30px;
+    }
+
+    /* Purple-Blue Action Button Gradient (Screens 4 & 6) */
+    .btn-purple-gradient {
+      background: linear-gradient(90deg, #3A3D5C 0%, #5B5CE6 100%);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-purple-gradient:active {
+      transform: scale(0.97);
+    }
+
+    /* Soft Card Shadow */
+    .card-soft {
+      background: #FFFFFF;
+      border-radius: 22px;
+      box-shadow: 0 6px 20px rgba(15, 38, 80, 0.06);
+    }
+
+    /* Logo Box Emboss Effect (Screen 1) */
+    .logo-box {
+      background: #FFFFFF;
+      border-radius: 26px;
+      box-shadow: 0 10px 25px rgba(0, 45, 110, 0.18), inset 0 0 0 6px #EDF2F7;
+    }
+
+    /* Smooth View Transitions */
+    .screen-view {
+      display: none;
+      animation: fadeIn 0.22s ease-out;
+    }
+    .screen-view.active {
+      display: block;
+    }
+    .screen-view.splash-active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Drawer Animation */
+    .drawer-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .drawer-panel {
+      transform: translateX(100%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .drawer-panel.open {
+      transform: translateX(0);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 999px;
+    }
+
+    /* Custom Select Arrow Removal */
+    select.custom-select {
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+    }
+
+    /* Hide scrollbar for horizontal pill tabs */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    
+    <!-- ==================== TOAST / NOTIFICATION BANNER ==================== -->
+    <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] w-[90%] max-w-[400px] pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- ==================== DRAWER NAVIGATION (GAMBAR 3) ==================== -->
+    <div id="drawerBackdrop" onclick="closeDrawer()" class="drawer-backdrop fixed inset-0 bg-slate-900/35 backdrop-blur-[1px] z-40 max-w-[460px] mx-auto"></div>
+    <aside id="drawerPanel" class="drawer-panel fixed top-0 right-0 bottom-0 w-[62%] max-w-[285px] bg-white rounded-l-[28px] shadow-2xl z-50 flex flex-col p-6">
+      <!-- Close Button (X) -->
+      <div class="flex justify-end mb-4">
+        <button onclick="closeDrawer()" aria-label="Tutup Menu" class="w-9 h-9 flex items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 active:scale-95 transition">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Menu Items -->
+      <nav class="flex flex-col space-y-5 text-slate-900 select-none">
+        <!-- Accordion: Pendaftaran -->
+        <div>
+          <button onclick="toggleDrawerAccordion()" class="w-full flex items-center justify-between text-[18px] font-bold text-black py-1">
+            <span>Pendaftaran</span>
+            <svg id="drawerAccordionIcon" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+            </svg>
+          </button>
+          <div id="drawerAccordionContent" class="mt-2.5 pl-3 flex flex-col space-y-2.5 text-[14.5px] font-medium text-slate-800">
+            <button onclick="navigateFromDrawer('pendaftaran', 'hari_ini')" class="flex items-center gap-2 text-left hover:text-blueRoyal transition">
+              <span class="text-xs font-bold text-slate-500">&rsaquo;</span>
+              <span>Antrean hari ini</span>
+            </button>
+            <button onclick="navigateFromDrawer('pendaftaran', 'riwayat')" class="flex items-center gap-2 text-left hover:text-blueRoyal transition">
+              <span class="text-xs font-bold text-slate-500">&rsaquo;</span>
+              <span>Riwayat antrean</span>
+            </button>
+            <button onclick="navigateFromDrawer('home')" class="flex items-center gap-2 text-left text-slate-500 hover:text-blueRoyal transition">
+              <span class="text-xs font-bold">&rsaquo;</span>
+              <span>Menu Utama</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Menu: Pemeriksaan -->
+        <button onclick="navigateFromDrawer('pemeriksaan')" class="w-full flex items-center justify-between text-[18px] font-bold text-black py-1 hover:text-blueRoyal transition">
+          <span>Pemeriksaan</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+
+        <!-- Menu: Pelayanan Obat -->
+        <button onclick="navigateFromDrawer('pelayanan_obat')" class="w-full flex items-center justify-between text-[18px] font-bold text-black py-1 hover:text-blueRoyal transition">
+          <span>Pelayanan Obat</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+
+        <!-- Accordion: Admin Panel -->
+        <div class="pt-2 border-t border-slate-100">
+          <button onclick="toggleAdminDrawerAccordion()" class="w-full flex items-center justify-between text-[18px] font-bold text-navy py-1">
+            <span>Admin Panel</span>
+            <svg id="drawerAdminAccordionIcon" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+            </svg>
+          </button>
+          <div id="drawerAdminAccordionContent" class="mt-2.5 pl-3 flex flex-col space-y-2.5 text-[14px] font-medium text-slate-800">
+            <button onclick="navigateFromDrawer('admin', 'pasien')" class="flex items-center gap-2 text-left hover:text-blueRoyal transition">
+              <span class="text-xs font-bold text-slate-500">&rsaquo;</span>
+              <span>Data Pasien</span>
+            </button>
+            <button onclick="navigateFromDrawer('admin', 'penyakit')" class="flex items-center gap-2 text-left hover:text-blueRoyal transition">
+              <span class="text-xs font-bold text-slate-500">&rsaquo;</span>
+              <span>Jenis Penyakit</span>
+            </button>
+            <button onclick="navigateFromDrawer('admin', 'obat')" class="flex items-center gap-2 text-left hover:text-blueRoyal transition">
+              <span class="text-xs font-bold text-slate-500">&rsaquo;</span>
+              <span>Jenis Obat</span>
+            </button>
+            <button onclick="navigateFromDrawer('admin', 'pengguna')" class="flex items-center gap-2 text-left hover:text-blueRoyal transition">
+              <span class="text-xs font-bold text-slate-500">&rsaquo;</span>
+              <span>Pengguna Aplikasi</span>
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      <!-- Active User & Footer Info inside Drawer -->
+      <div class="mt-auto pt-4 border-t border-slate-100 text-[11px] text-slate-500 space-y-2">
+        <div class="bg-slate-50 p-2.5 rounded-2xl border border-slate-100">
+          <p class="text-[10px] uppercase font-bold text-slate-400">Akun Aktif Saat Ini</p>
+          <p id="drawerActiveUserName" class="font-bold text-navy truncate">Dr. Hendra Wijaya</p>
+          <span id="drawerActiveUserRole" class="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 font-bold text-[9.5px]">Admin</span>
+        </div>
+        <div>
+          <p class="font-semibold text-slate-600">KLINIK RUSABAYA</p>
+          <p class="text-[10px] text-slate-400">Sistem Pelayanan Kesehatan Terpadu</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== MODAL DETAIL PASIEN ==================== -->
+    <div id="patientDetailModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4 max-w-[460px] mx-auto">
+      <div class="bg-white w-full rounded-[26px] p-6 shadow-2xl animate-[fadeIn_0.2s_ease-out]">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+          <span class="text-xs font-bold uppercase tracking-wider text-teal-600 bg-teal-50 px-3 py-1 rounded-full">Informasi Rekam Medis</span>
+          <button onclick="closePatientModal()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 hover:bg-slate-200">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div id="patientModalBody"></div>
+        <div class="mt-6 flex gap-2.5">
+          <button onclick="closePatientModal()" class="w-full py-3 rounded-full bg-slate-100 text-slate-700 font-bold text-sm hover:bg-slate-200 transition">
+            Tutup
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL CRUD ADMIN PANEL ==================== -->
+    <div id="adminCrudModal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-[2px] flex items-center justify-center p-4 max-w-[460px] mx-auto">
+      <div class="bg-white w-full rounded-[26px] p-6 shadow-2xl max-h-[90vh] overflow-y-auto animate-[fadeIn_0.2s_ease-out]">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+          <span id="adminModalBadge" class="text-xs font-bold uppercase tracking-wider text-navy bg-blue-50 px-3 py-1 rounded-full">Form Admin</span>
+          <button onclick="closeAdminModal()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 hover:bg-slate-200">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <h3 id="adminModalTitle" class="text-base font-extrabold text-navy mb-4">Tambah Data</h3>
+        <form id="adminCrudForm" onsubmit="handleAdminFormSubmit(event)" class="space-y-3.5"></form>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL KONFIRMASI HAPUS ADMIN ==================== -->
+    <div id="adminDeleteConfirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-[2px] flex items-center justify-center p-4 max-w-[460px] mx-auto">
+      <div class="bg-white w-full rounded-[26px] p-6 shadow-2xl text-center animate-[fadeIn_0.2s_ease-out]">
+        <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 mx-auto flex items-center justify-center mb-3">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+        </div>
+        <h3 class="text-base font-extrabold text-slate-900">Hapus Data Ini?</h3>
+        <p id="adminDeleteConfirmText" class="text-xs text-slate-500 mt-1.5 mb-5">Data yang dihapus tidak dapat dikembalikan.</p>
+        <div class="flex gap-2.5">
+          <button type="button" onclick="closeDeleteConfirmModal()" class="flex-1 py-2.5 rounded-full bg-slate-100 text-slate-700 font-bold text-xs hover:bg-slate-200 transition">
+            Batal
+          </button>
+          <button type="button" id="confirmDeleteBtn" class="flex-1 py-2.5 rounded-full bg-rose-600 text-white font-bold text-xs hover:bg-rose-700 shadow-sm transition">
+            Ya, Hapus
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 1. HALAMAN UTAMA (SPLASH / HOME MENU - GAMBAR 1)                      -->
+    <!-- ===================================================================== -->
+    <section id="view-home" class="screen-view splash-active splash-gradient min-h-screen flex-col items-center justify-center px-8 py-10 text-center">
+      <!-- Active Account Pill on Home -->
+      <div class="mb-5 px-3.5 py-1.5 rounded-full bg-white/20 backdrop-blur-sm text-white text-[11px] font-semibold flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+        <span id="homeActiveUserIndicator">Petugas: Dr. Hendra Wijaya (Admin)</span>
+      </div>
+
+      <!-- White Rounded Logo Box -->
+      <div class="logo-box w-[124px] h-[124px] flex items-center justify-center mb-4">
+        <span class="text-[#4A6B8C] text-[24px] font-normal tracking-wide">LOGO</span>
+      </div>
+
+      <!-- Clinic Title -->
+      <h1 class="text-black text-[22px] font-extrabold tracking-wide uppercase mb-9">
+        KLINIK RUSABAYA
+      </h1>
+
+      <!-- Main Navigation Buttons with Thin Divider Lines -->
+      <div class="w-full max-w-[270px] flex flex-col items-center">
+        <button onclick="navigateTo('pendaftaran')" class="w-full bg-white text-black font-bold text-[15px] tracking-wide py-4 rounded-[22px] shadow-[0_10px_25px_rgba(0,45,110,0.18)] hover:scale-[1.02] active:scale-[0.98] transition">
+          PENDAFTARAN
+        </button>
+
+        <!-- Divider Line -->
+        <div class="w-[115%] border-t border-white/30 my-4"></div>
+
+        <button onclick="navigateTo('pemeriksaan')" class="w-full bg-white text-black font-bold text-[15px] tracking-wide py-4 rounded-[22px] shadow-[0_10px_25px_rgba(0,45,110,0.18)] hover:scale-[1.02] active:scale-[0.98] transition">
+          PEMERIKSAAN
+        </button>
+
+        <!-- Divider Line -->
+        <div class="w-[115%] border-t border-white/30 my-4"></div>
+
+        <button onclick="navigateTo('pelayanan_obat')" class="w-full bg-white text-black font-bold text-[15px] tracking-wide py-4 rounded-[22px] shadow-[0_10px_25px_rgba(0,45,110,0.18)] hover:scale-[1.02] active:scale-[0.98] transition">
+          PELAYANAN OBAT
+        </button>
+
+        <!-- Divider Line -->
+        <div class="w-[115%] border-t border-white/30 my-4"></div>
+
+        <!-- New Admin Panel Button -->
+        <button onclick="navigateTo('admin')" class="w-full bg-white text-navy font-extrabold text-[15px] tracking-wide py-4 rounded-[22px] shadow-[0_10px_25px_rgba(0,45,110,0.22)] hover:scale-[1.02] active:scale-[0.98] transition flex items-center justify-center gap-2">
+          <svg class="w-5 h-5 text-blueRoyal" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span>ADMIN PANEL</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 2. HALAMAN PENDAFTARAN (GAMBAR 2)                                     -->
+    <!-- ===================================================================== -->
+    <section id="view-pendaftaran" class="screen-view min-h-screen pb-12">
+      <!-- Curved Gradient Header -->
+      <div class="header-gradient pt-6 pb-20 px-6 text-white relative">
+        <!-- Top Bar: Back & Hamburger -->
+        <div class="flex items-center justify-between mb-6">
+          <button onclick="navigateTo('home')" aria-label="Kembali" class="w-9 h-9 rounded-full border-[1.8px] border-white/90 flex items-center justify-center hover:bg-white/15 active:scale-95 transition">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <button onclick="openDrawer()" aria-label="Menu" class="p-1.5 hover:bg-white/15 rounded-lg transition">
+            <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Page Title with Vertical White Accent Bar -->
+        <div class="flex items-center gap-3">
+          <div class="w-[4px] h-8 bg-white rounded-full"></div>
+          <h2 class="text-[24px] font-extrabold tracking-wide uppercase">PENDAFTARAN</h2>
+        </div>
+      </div>
+
+      <!-- Floating Search & Queue Counter Card -->
+      <div class="px-5 -mt-12 relative z-10">
+        <div class="card-soft p-3.5 flex items-center gap-2.5">
+          <!-- Search Input Pill -->
+          <div class="relative flex-1">
+            <input
+              type="text"
+              id="pendaftaranSearchInput"
+              oninput="renderPendaftaranList()"
+              placeholder="Cari Nama / Blok / No. RM WBP.."
+              class="w-full h-10 pl-3.5 pr-9 rounded-full border border-slate-300 text-[11px] font-medium text-slate-700 placeholder-slate-400 focus:outline-none focus:border-navy"
+            />
+            <span class="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-navy flex items-center justify-center text-white pointer-events-none">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </span>
+          </div>
+
+          <!-- Total Antrean Pill Badge -->
+          <button onclick="toggleFilterAntreanPendaftaran()" id="btnTotalAntreanBadge" title="Klik untuk filter antrean aktif" class="shrink-0 h-10 px-3 rounded-full bg-[#3A5A8C] text-white flex items-center gap-1.5 text-[11px] font-semibold shadow-sm hover:bg-navy transition">
+            <span class="w-5 h-5 rounded-full bg-white text-[#3A5A8C] flex items-center justify-center text-[11px] font-extrabold">i</span>
+            <span id="pendaftaranTotalAntreanText">Total Antrean : 10</span>
+          </button>
+        </div>
+
+        <!-- Subtle Horizontal Divider -->
+        <div class="w-[70%] mx-auto border-t border-blue-200/80 my-4"></div>
+      </div>
+
+      <!-- Active Filter Indicator (shown if user filters queue) -->
+      <div id="pendaftaranFilterBanner" class="hidden px-6 mb-3 flex items-center justify-between text-xs text-navy font-semibold">
+        <span>Menampilkan hanya pasien dalam antrean</span>
+        <button onclick="toggleFilterAntreanPendaftaran()" class="underline text-blueRoyal">Tampilkan Semua</button>
+      </div>
+
+      <!-- Grouped Patient List Container -->
+      <div id="pendaftaranListContainer" class="px-5 space-y-5"></div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 3. HALAMAN PEMERIKSAAN (GAMBAR 4)                                     -->
+    <!-- ===================================================================== -->
+    <section id="view-pemeriksaan" class="screen-view min-h-screen pb-12">
+      <!-- Curved Gradient Header -->
+      <div class="header-gradient pt-6 pb-8 px-6 text-white">
+        <div class="flex items-center justify-between mb-6">
+          <button onclick="navigateTo('home')" aria-label="Kembali" class="w-9 h-9 rounded-full border-[1.8px] border-white/90 flex items-center justify-center hover:bg-white/15 active:scale-95 transition">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <button onclick="openDrawer()" aria-label="Menu" class="p-1.5 hover:bg-white/15 rounded-lg transition">
+            <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Title -->
+        <div class="flex items-center gap-3 mb-5">
+          <div class="w-[4px] h-8 bg-white rounded-full"></div>
+          <h2 class="text-[24px] font-extrabold tracking-wide uppercase">PEMERIKSAAN</h2>
+        </div>
+
+        <!-- Two Pill Counters -->
+        <div class="flex items-center justify-between gap-3">
+          <button onclick="setPemeriksaanFilter('belum')" id="pillExamBelum" class="flex-1 py-2 px-3 rounded-full bg-[#24668A]/85 text-white flex items-center justify-center gap-2 text-[11.5px] font-semibold shadow-sm transition">
+            <span class="w-5 h-5 rounded-full bg-white text-[#24668A] flex items-center justify-center text-[11px] font-extrabold">i</span>
+            <span id="examBelumCountText">Belum Selesai : 10</span>
+          </button>
+          <button onclick="setPemeriksaanFilter('selesai')" id="pillExamSelesai" class="flex-1 py-2 px-3 rounded-full bg-[#68D366] text-white flex items-center justify-center gap-2 text-[11.5px] font-semibold shadow-sm transition">
+            <span class="w-5 h-5 rounded-full bg-white text-[#68D366] flex items-center justify-center text-[11px] font-extrabold">i</span>
+            <span id="examSelesaiCountText">Telah Selesai : 20</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter Reset Pill (if filtered) -->
+      <div id="examFilterNotice" class="hidden px-6 pt-3 flex items-center justify-between text-xs font-semibold text-navy">
+        <span id="examFilterLabel">Filter aktif</span>
+        <button onclick="setPemeriksaanFilter('all')" class="text-blueRoyal underline">Lihat Semua</button>
+      </div>
+
+      <!-- Numbered Queue List -->
+      <div id="pemeriksaanListContainer" class="px-5 pt-5 space-y-3.5"></div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 4. HALAMAN FORM PEMERIKSAAN PASIEN (GAMBAR 5)                         -->
+    <!-- ===================================================================== -->
+    <section id="view-form-pemeriksaan" class="screen-view min-h-screen pb-12">
+      <!-- Top Curved Gradient Bar -->
+      <div class="header-gradient pt-6 pb-8 px-6 text-white">
+        <div class="flex items-center justify-between">
+          <button onclick="navigateTo('pemeriksaan')" aria-label="Kembali" class="w-9 h-9 rounded-full border-[1.8px] border-white/90 flex items-center justify-center hover:bg-white/15 active:scale-95 transition">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <button onclick="openDrawer()" aria-label="Menu" class="p-1.5 hover:bg-white/15 rounded-lg transition">
+            <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Patient Profile Header Card -->
+      <div class="px-4 pt-4">
+        <div id="examFormPatientHeader" class="card-soft p-5"></div>
+        <div class="w-[65%] mx-auto border-t border-blue-200/80 my-4"></div>
+      </div>
+
+      <!-- Main Examination Form Card -->
+      <div class="px-4">
+        <div class="card-soft p-5 space-y-4">
+          <!-- Tanggal Pemeriksaan -->
+          <div>
+            <label class="block text-[13px] font-bold text-black">Tanggal Pemeriksaan</label>
+            <p id="examFormDateDisplay" class="text-[13px] text-slate-800 mt-0.5">27 / 11 / 2026</p>
+          </div>
+
+          <!-- Gejala Dropdown + Selected Chips -->
+          <div>
+            <label class="block text-[13px] font-bold text-black mb-1.5">Gejala</label>
+            <div class="relative">
+              <select id="examGejalaSelect" onchange="handleAddGejalaTag()" class="custom-select w-full h-11 px-4 pr-10 rounded-full border border-slate-300 bg-white text-[13px] font-semibold text-slate-600 focus:outline-none focus:border-navy">
+                <option value="">[ Pilih Opsi... ]</option>
+                <option value="Demam">Demam</option>
+                <option value="Gatal">Gatal</option>
+                <option value="Batuk Pilek">Batuk Pilek</option>
+                <option value="Sakit Kepala">Sakit Kepala</option>
+                <option value="Nyeri Lambung">Nyeri Lambung</option>
+                <option value="Mual & Muntah">Mual & Muntah</option>
+                <option value="Nyeri Sendi">Nyeri Sendi</option>
+                <option value="Luka Kulit">Luka Kulit</option>
+              </select>
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-black text-white flex items-center justify-center pointer-events-none">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </span>
+            </div>
+            <!-- Selected Gejala Pills -->
+            <div id="examSelectedGejalaTags" class="flex flex-wrap gap-1.5 mt-2"></div>
+          </div>
+
+          <!-- Keluhan Input -->
+          <div>
+            <label class="block text-[13px] font-bold text-black mb-1.5">Keluhan</label>
+            <input
+              type="text"
+              id="examKeluhanInput"
+              placeholder="Ketik keluhan pasien..."
+              class="w-full h-11 px-4 rounded-full border border-slate-300 text-[13px] text-slate-800 placeholder-slate-300 focus:outline-none focus:border-navy"
+            />
+          </div>
+
+          <!-- Catatan Input -->
+          <div>
+            <label class="block text-[13px] font-bold text-black mb-1.5">Catatan</label>
+            <input
+              type="text"
+              id="examCatatanInput"
+              placeholder="Tambahkan catatan kondisi pasien disini..."
+              class="w-full h-11 px-4 rounded-full border border-slate-300 text-[13px] text-slate-800 placeholder-slate-300 focus:outline-none focus:border-navy"
+            />
+          </div>
+
+          <!-- Resep Obat Section -->
+          <div>
+            <label class="block text-[13px] font-bold text-black mb-1.5">Resep Obat</label>
+            <div class="flex items-center gap-1.5">
+              <!-- Nama Obat Dropdown -->
+              <div class="relative flex-[1.45] min-w-0">
+                <select id="rxDrugSelect" class="custom-select w-full h-11 pl-3 pr-7 rounded-full border border-slate-300 bg-white text-[11.5px] font-semibold text-slate-500 focus:outline-none focus:border-navy truncate">
+                  <option value="">Nama Obat</option>
+                  <option value="Paracetamol">Paracetamol</option>
+                  <option value="Salep">Salep</option>
+                  <option value="Sabun Hijau">Sabun Hijau</option>
+                  <option value="Amoxicillin">Amoxicillin</option>
+                  <option value="Cetirizine">Cetirizine</option>
+                  <option value="Antasida">Antasida</option>
+                  <option value="Vitamin C">Vitamin C</option>
+                  <option value="OBH Sirup">OBH Sirup</option>
+                </select>
+                <span class="absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-black text-white flex items-center justify-center pointer-events-none">
+                  <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </span>
+              </div>
+
+              <!-- Cara Penggunaan Input -->
+              <input
+                type="text"
+                id="rxDosageInput"
+                placeholder="Cara pengg..."
+                class="flex-1 min-w-0 h-11 px-3 rounded-full border border-slate-300 text-[11.5px] text-slate-800 placeholder-slate-300 focus:outline-none focus:border-navy"
+              />
+
+              <!-- Catatan Obat Input -->
+              <input
+                type="text"
+                id="rxNoteInput"
+                placeholder="Catatan"
+                class="flex-1 min-w-0 h-11 px-3 rounded-full border border-slate-300 text-[11.5px] text-slate-800 placeholder-slate-300 focus:outline-none focus:border-navy"
+              />
+
+              <!-- Green Round Plus Button -->
+              <button type="button" onclick="addPrescriptionItem()" aria-label="Tambah Obat" class="shrink-0 w-9 h-9 rounded-full bg-[#00C853] hover:bg-[#00B248] text-white flex items-center justify-center shadow-sm active:scale-90 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- Prescription Items Table / List -->
+            <div id="examPrescriptionList" class="mt-3.5 space-y-2 px-1"></div>
+          </div>
+
+          <!-- Submit Button: Selesai & Kirim Ke Pelayanan Obat -->
+          <div class="pt-3 flex justify-center">
+            <button type="button" onclick="submitExaminationForm()" class="w-[88%] py-3.5 px-5 rounded-full bg-[#7CD957] hover:bg-[#6EC94A] text-white font-bold text-[13.5px] shadow-[0_6px_18px_rgba(124,217,87,0.4)] active:scale-[0.98] transition">
+              Selesai &amp; Kirim Ke Pelayanan Obat
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Previous Examination History Card (Bottom) -->
+      <div id="examFormHistoryContainer" class="px-4 mt-5 space-y-4"></div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 5. HALAMAN PELAYANAN OBAT (GAMBAR 6)                                  -->
+    <!-- ===================================================================== -->
+    <section id="view-pelayanan_obat" class="screen-view min-h-screen pb-12">
+      <!-- Curved Gradient Header -->
+      <div class="header-gradient pt-6 pb-8 px-6 text-white">
+        <div class="flex items-center justify-between mb-6">
+          <button onclick="navigateTo('home')" aria-label="Kembali" class="w-9 h-9 rounded-full border-[1.8px] border-white/90 flex items-center justify-center hover:bg-white/15 active:scale-95 transition">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <button onclick="openDrawer()" aria-label="Menu" class="p-1.5 hover:bg-white/15 rounded-lg transition">
+            <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Title -->
+        <div class="flex items-center gap-3 mb-5">
+          <div class="w-[4px] h-8 bg-white rounded-full"></div>
+          <h2 class="text-[24px] font-extrabold tracking-wide uppercase">PELAYANAN OBAT</h2>
+        </div>
+
+        <!-- Two Pill Counters -->
+        <div class="flex items-center justify-between gap-3">
+          <button onclick="setObatFilter('belum')" id="pillObatBelum" class="flex-1 py-2 px-3 rounded-full bg-[#24668A]/85 text-white flex items-center justify-center gap-2 text-[11.5px] font-semibold shadow-sm transition">
+            <span class="w-5 h-5 rounded-full bg-white text-[#24668A] flex items-center justify-center text-[11px] font-extrabold">i</span>
+            <span id="obatBelumCountText">Belum Selesai : 10</span>
+          </button>
+          <button onclick="setObatFilter('selesai')" id="pillObatSelesai" class="flex-1 py-2 px-3 rounded-full bg-[#68D366] text-white flex items-center justify-center gap-2 text-[11.5px] font-semibold shadow-sm transition">
+            <span class="w-5 h-5 rounded-full bg-white text-[#68D366] flex items-center justify-center text-[11px] font-extrabold">i</span>
+            <span id="obatSelesaiCountText">Telah Selesai : 20</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter Reset Pill -->
+      <div id="obatFilterNotice" class="hidden px-6 pt-3 flex items-center justify-between text-xs font-semibold text-navy">
+        <span id="obatFilterLabel">Filter aktif</span>
+        <button onclick="setObatFilter('all')" class="text-blueRoyal underline">Lihat Semua</button>
+      </div>
+
+      <!-- Numbered Queue List -->
+      <div id="pelayananObatListContainer" class="px-5 pt-5 space-y-3.5"></div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 6. HALAMAN DETAIL PELAYANAN OBAT PASIEN (GAMBAR 7)                    -->
+    <!-- ===================================================================== -->
+    <section id="view-detail-obat" class="screen-view min-h-screen pb-12">
+      <!-- Top Curved Gradient Bar -->
+      <div class="header-gradient pt-6 pb-8 px-6 text-white">
+        <div class="flex items-center justify-between">
+          <button onclick="navigateTo('pelayanan_obat')" aria-label="Kembali" class="w-9 h-9 rounded-full border-[1.8px] border-white/90 flex items-center justify-center hover:bg-white/15 active:scale-95 transition">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <button onclick="openDrawer()" aria-label="Menu" class="p-1.5 hover:bg-white/15 rounded-lg transition">
+            <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Patient Profile Header Card -->
+      <div class="px-4 pt-4">
+        <div id="obatDetailPatientHeader" class="card-soft p-5"></div>
+        <div class="w-[65%] mx-auto border-t border-blue-200/80 my-4"></div>
+      </div>
+
+      <!-- Active Prescription & Examination Card -->
+      <div class="px-4">
+        <div id="obatDetailActiveCard" class="card-soft p-6"></div>
+      </div>
+
+      <!-- Previous Examination History Cards -->
+      <div id="obatDetailHistoryContainer" class="px-4 mt-5 space-y-4"></div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 7. HALAMAN ADMIN PANEL (MASTER DATA & PENGGUNA)                       -->
+    <!-- ===================================================================== -->
+    <section id="view-admin" class="screen-view min-h-screen pb-14">
+      <!-- Curved Gradient Header -->
+      <div class="header-gradient pt-6 pb-16 px-6 text-white relative">
+        <div class="flex items-center justify-between mb-5">
+          <button onclick="navigateTo('home')" aria-label="Kembali" class="w-9 h-9 rounded-full border-[1.8px] border-white/90 flex items-center justify-center hover:bg-white/15 active:scale-95 transition">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <div class="flex items-center gap-2">
+            <button onclick="resetDemoData()" title="Reset Data ke Default" class="px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 text-[10.5px] font-semibold transition">
+              Reset Demo
+            </button>
+            <button onclick="openDrawer()" aria-label="Menu" class="p-1.5 hover:bg-white/15 rounded-lg transition">
+              <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Title -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3">
+            <div class="w-[4px] h-8 bg-white rounded-full"></div>
+            <div>
+              <h2 class="text-[22px] font-extrabold tracking-wide uppercase leading-tight">ADMIN PANEL</h2>
+              <p class="text-[11px] text-white/85">Manajemen Master Data &amp; Hak Akses Klinik</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating Horizontal Pill Tabs Card -->
+      <div class="px-4 -mt-9 relative z-10">
+        <div class="card-soft p-2.5">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button onclick="setAdminTab('pasien')" id="adminTab-pasien" class="shrink-0 px-3.5 py-2 rounded-full text-[11px] font-bold transition">
+              Data Pasien
+            </button>
+            <button onclick="setAdminTab('penyakit')" id="adminTab-penyakit" class="shrink-0 px-3.5 py-2 rounded-full text-[11px] font-bold transition">
+              Jenis Penyakit
+            </button>
+            <button onclick="setAdminTab('obat')" id="adminTab-obat" class="shrink-0 px-3.5 py-2 rounded-full text-[11px] font-bold transition">
+              Jenis Obat
+            </button>
+            <button onclick="setAdminTab('pengguna')" id="adminTab-pengguna" class="shrink-0 px-3.5 py-2 rounded-full text-[11px] font-bold transition">
+              Pengguna Aplikasi
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Access Notice Banner if Active User is NOT Admin -->
+      <div id="adminAccessWarningBanner" class="hidden px-4 mt-4">
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex items-start gap-2.5 text-amber-900">
+          <span class="w-5 h-5 rounded-full bg-amber-500 text-white flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5">!</span>
+          <div class="text-[11px] leading-relaxed">
+            <p class="font-bold">Mode Baca Terbatas (<span id="warningRoleName">Dokter</span>)</p>
+            <p>Akun aktif bukan <strong>Admin</strong>. Beberapa aksi tambah/hapus master data dibatasi. Ganti akun ke peran <strong>Admin</strong> pada tab <em>Pengguna Aplikasi</em> untuk akses penuh.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search & Action Bar inside Admin Panel -->
+      <div class="px-4 mt-4">
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <input
+              type="text"
+              id="adminSearchInput"
+              oninput="renderAdminPanelContent()"
+              placeholder="Cari data..."
+              class="w-full h-10 pl-3.5 pr-9 rounded-full border border-slate-300 bg-white text-[11.5px] font-medium text-slate-700 placeholder-slate-400 focus:outline-none focus:border-navy shadow-sm"
+            />
+            <span class="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-navy text-white flex items-center justify-center pointer-events-none">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </span>
+          </div>
+
+          <button id="adminAddButton" onclick="openAdminModal('add')" class="shrink-0 h-10 px-4 rounded-full bg-[#37D080] hover:bg-[#2EC073] text-white font-extrabold text-[11px] flex items-center gap-1.5 shadow-sm active:scale-95 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span id="adminAddButtonLabel">Tambah</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Summary Counter Strip -->
+      <div class="px-5 mt-3.5 flex items-center justify-between text-[11.5px] font-bold text-slate-500">
+        <span id="adminSectionHeading">Daftar Master Data</span>
+        <span id="adminItemCountBadge" class="px-2.5 py-0.5 rounded-full bg-blue-100 text-navy text-[10.5px]">0 Data</span>
+      </div>
+
+      <!-- Dynamic Admin List Container -->
+      <div id="adminListContainer" class="px-4 mt-3 space-y-3"></div>
+    </section>
+
+  </div>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    const STORAGE_KEY = 'klinik_rusabaya_state_v2';
+
+    /**
+     * DEFAULT SEED DATA (7 Screens + Master Data Admin Panel)
+     */
+    function getDefaultState() {
+      return {
+        currentView: 'home',
+        selectedPatientId: null,
+        filterPendaftaranQueueOnly: false,
+        filterExamStatus: 'all',
+        filterObatStatus: 'all',
+        adminActiveTab: 'pasien', // 'pasien' | 'penyakit' | 'obat' | 'pengguna'
+        baseExamBelumOffset: 5,
+        baseExamSelesaiOffset: 17,
+        baseObatBelumOffset: 5,
+        baseObatSelesaiOffset: 17,
+        draftGejala: [],
+        draftPrescriptions: [],
+        activeUserId: 'u1',
+
+        // Master Jenis Penyakit / Gejala (Connected to Form Pemeriksaan Dropdown)
+        diseases: [
+          { id: 'd1', kode: 'GJ-01', nama: 'Demam', kategori: 'Umum', keterangan: 'Suhu tubuh di atas 37,5°C' },
+          { id: 'd2', kode: 'GJ-02', nama: 'Gatal', kategori: 'Dermatologi', keterangan: 'Pruritus atau iritasi kulit ringan' },
+          { id: 'd3', kode: 'GJ-03', nama: 'Batuk Pilek', kategori: 'ISPA', keterangan: 'Infeksi saluran pernapasan atas ringan' },
+          { id: 'd4', kode: 'GJ-04', nama: 'Sakit Kepala', kategori: 'Neurologi', keterangan: 'Cephalgia / pusing tegang' },
+          { id: 'd5', kode: 'GJ-05', nama: 'Nyeri Lambung', kategori: 'Gastro', keterangan: 'Gastritis / dispepsia' },
+          { id: 'd6', kode: 'GJ-06', nama: 'Hipertensi', kategori: 'Kardiovaskular', keterangan: 'Tekanan darah tinggi >= 140/90 mmHg' },
+          { id: 'd7', kode: 'GJ-07', nama: 'Infeksi Kulit', kategori: 'Dermatologi', keterangan: 'Dermatitis atau infeksi jamur kulit' },
+          { id: 'd8', kode: 'GJ-08', nama: 'Nyeri Sendi', kategori: 'Muskuloskeletal', keterangan: 'Mialgia / pegal otot dan sendi' }
+        ],
+
+        // Master Jenis Obat (Connected to Resep Obat Dropdown)
+        medicines: [
+          { id: 'm1', kode: 'OB-001', nama: 'Paracetamol', satuan: 'Tablet', stok: 250, keterangan: 'Analgesik & antipiretik 500mg' },
+          { id: 'm2', kode: 'OB-002', nama: 'Salep', satuan: 'Tube', stok: 65, keterangan: 'Salep kulit anti jamur & gatal' },
+          { id: 'm3', kode: 'OB-003', nama: 'Sabun Hijau', satuan: 'Batang', stok: 80, keterangan: 'Sabun antiseptik perawatan kulit' },
+          { id: 'm4', kode: 'OB-004', nama: 'Amoxicillin', satuan: 'Kapsul', stok: 140, keterangan: 'Antibiotik spektrum luas 500mg' },
+          { id: 'm5', kode: 'OB-005', nama: 'Cetirizine', satuan: 'Tablet', stok: 120, keterangan: 'Antihistamin alergi 10mg' },
+          { id: 'm6', kode: 'OB-006', nama: 'Antasida', satuan: 'Tablet', stok: 180, keterangan: 'Obat maag & asam lambung' },
+          { id: 'm7', kode: 'OB-007', nama: 'OBH Sirup', satuan: 'Botol', stok: 45, keterangan: 'Obat batuk hitam ekspektoran 100ml' },
+          { id: 'm8', kode: 'OB-008', nama: 'Vitamin C', satuan: 'Tablet', stok: 300, keterangan: 'Suplemen daya tahan tubuh 50mg' }
+        ],
+
+        // Master Pengguna Aplikasi (Users & Roles)
+        users: [
+          { id: 'u1', nama: 'Dr. Hendra Wijaya', username: 'admin.hendra', nip: '198804122015031002', role: 'Admin', aktif: true },
+          { id: 'u2', nama: 'Siti Aminah, A.Md.Kep', username: 'daftar.siti', nip: '199307212018012004', role: 'Pendaftaran', aktif: true },
+          { id: 'u3', nama: 'Dr. Rizky Pratama', username: 'dokter.rizky', nip: '199011052017041001', role: 'Dokter', aktif: true },
+          { id: 'u4', nama: 'Apt. Nurul Hidayah, S.Farm', username: 'obat.nurul', nip: '199402182019022003', role: 'Apoteker', aktif: true },
+          { id: 'u5', nama: 'Budi Santoso', username: 'staf.budi', nip: '199609102020121005', role: 'Pendaftaran', aktif: false }
+        ],
+
+        // Master Data Pasien (WBP)
+        patients: [
+          {
+            id: 'p1',
+            name: 'ALFIAN BIN SUPARMAN',
+            blok: 'C2',
+            noRm: 'A2026-000012',
+            tglLahir: '03/02/1997',
+            alergiObat: 'Mefenamic Acid',
+            hasDiabetes: true,
+            hasAntibioticHistory: false,
+            regStatus: 'Belum terdaftar',
+            inQueue: true,
+            queueOrder: 1,
+            examStatus: 'Belum Selesai',
+            obatStatus: 'Belum Selesai',
+            activeExam: {
+              tanggal: '27 / 11 / 2026',
+              gejala: ['Demam', 'Gatal'],
+              keluhan: '',
+              catatan: 'Suhu : 36,8',
+              resep: [
+                { nama: 'Paracetamol', cara: '3x1', catatan: 'Untuk 2 hari' },
+                { nama: 'Salep', cara: '3x1', catatan: '' },
+                { nama: 'Sabun Hijau', cara: '', catatan: '' }
+              ]
+            },
+            history: [
+              {
+                tanggal: '07 / 10 / 2026',
+                gejala: ['Batuk Pilek'],
+                keluhan: '-',
+                catatan: 'Suhu : 36,8',
+                resep: [
+                  { nama: 'OBH Sirup', cara: '3x1', catatan: 'Sesudah makan' },
+                  { nama: 'Vitamin C', cara: '1x1', catatan: 'Untuk 5 hari' }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'p2',
+            name: 'ABD FIRMANSYAH BIN BURHAN',
+            blok: 'M4',
+            noRm: 'A2025-000012',
+            tglLahir: '14/08/1992',
+            alergiObat: 'Tidak Ada',
+            hasDiabetes: false,
+            hasAntibioticHistory: true,
+            regStatus: 'Antre',
+            inQueue: true,
+            queueOrder: 2,
+            examStatus: 'Belum Selesai',
+            obatStatus: 'Belum Selesai',
+            activeExam: {
+              tanggal: '27 / 11 / 2026',
+              gejala: ['Nyeri Lambung'],
+              keluhan: 'Perih di ulu hati sejak pagi',
+              catatan: 'TD : 120/80 mmHg',
+              resep: [
+                { nama: 'Antasida', cara: '3x1', catatan: 'Sebelum makan' },
+                { nama: 'Paracetamol', cara: '3x1', catatan: 'Bila nyeri' }
+              ]
+            },
+            history: [
+              {
+                tanggal: '12 / 09 / 2026',
+                gejala: ['Sakit Kepala'],
+                keluhan: 'Pusing ringan',
+                catatan: 'Suhu : 36,6',
+                resep: [
+                  { nama: 'Paracetamol', cara: '3x1', catatan: 'Untuk 3 hari' }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'p3',
+            name: 'BINTANG BIN HERMAN',
+            blok: 'M4',
+            noRm: 'B2026-000012',
+            tglLahir: '21/05/1999',
+            alergiObat: 'Amoxicillin',
+            hasDiabetes: false,
+            hasAntibioticHistory: false,
+            regStatus: 'Belum terdaftar',
+            inQueue: true,
+            queueOrder: 3,
+            examStatus: 'Belum Selesai',
+            obatStatus: 'Belum Selesai',
+            activeExam: {
+              tanggal: '27 / 11 / 2026',
+              gejala: ['Batuk Pilek', 'Demam'],
+              keluhan: 'Batuk berdahak 2 hari',
+              catatan: 'Suhu : 37,5',
+              resep: [
+                { nama: 'Paracetamol', cara: '3x1', catatan: 'Untuk 3 hari' },
+                { nama: 'OBH Sirup', cara: '3x1', catatan: 'Sesudah makan' }
+              ]
+            },
+            history: [
+              {
+                tanggal: '01 / 08 / 2026',
+                gejala: ['Gatal'],
+                keluhan: '-',
+                catatan: 'Suhu : 36,5',
+                resep: [
+                  { nama: 'Cetirizine', cara: '1x1', catatan: 'Malam hari' }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'p4',
+            name: 'HENDRA WIJAYA BIN SUTRISNO',
+            blok: 'M4',
+            noRm: 'B2026-000018',
+            tglLahir: '10/11/1990',
+            alergiObat: 'Tidak Ada',
+            hasDiabetes: false,
+            hasAntibioticHistory: true,
+            regStatus: 'Belum terdaftar',
+            inQueue: true,
+            queueOrder: 4,
+            examStatus: 'Belum Selesai',
+            obatStatus: 'Belum Selesai',
+            activeExam: {
+              tanggal: '27 / 11 / 2026',
+              gejala: ['Sakit Kepala'],
+              keluhan: 'Kurang tidur',
+              catatan: 'Suhu : 36,7',
+              resep: [
+                { nama: 'Paracetamol', cara: '3x1', catatan: 'Sesudah makan' },
+                { nama: 'Vitamin C', cara: '1x1', catatan: 'Pagi hari' }
+              ]
+            },
+            history: []
+          },
+          {
+            id: 'p5',
+            name: 'DIMAS PRASETYO BIN HADI',
+            blok: 'M4',
+            noRm: 'C2026-000021',
+            tglLahir: '19/03/1995',
+            alergiObat: 'Tidak Ada',
+            hasDiabetes: false,
+            hasAntibioticHistory: false,
+            regStatus: 'Belum terdaftar',
+            inQueue: true,
+            queueOrder: 5,
+            examStatus: 'Belum terdaftar',
+            obatStatus: 'Belum terdaftar',
+            activeExam: {
+              tanggal: '27 / 11 / 2026',
+              gejala: [],
+              keluhan: '',
+              catatan: '',
+              resep: []
+            },
+            history: []
+          },
+          {
+            id: 'p6',
+            name: 'REZA PAHLEVI BIN KAMAL',
+            blok: 'M4',
+            noRm: 'C2026-000025',
+            tglLahir: '08/07/1994',
+            alergiObat: 'Tidak Ada',
+            hasDiabetes: false,
+            hasAntibioticHistory: false,
+            regStatus: 'Belum terdaftar',
+            inQueue: true,
+            queueOrder: 6,
+            examStatus: 'Selesai',
+            obatStatus: 'Selesai',
+            activeExam: {
+              tanggal: '27 / 11 / 2026',
+              gejala: ['Gatal'],
+              keluhan: 'Gatal di lengan',
+              catatan: 'Suhu : 36,6',
+              resep: [
+                { nama: 'Salep', cara: '2x1', catatan: 'Oles tipis' },
+                { nama: 'Cetirizine', cara: '1x1', catatan: 'Untuk 3 hari' }
+              ]
+            },
+            history: []
+          },
+          {
+            id: 'p7',
+            name: 'M. ALIF BIN XXX',
+            blok: 'M4',
+            noRm: 'M2025-000012',
+            tglLahir: '25/12/1998',
+            alergiObat: 'Tidak Ada',
+            hasDiabetes: false,
+            hasAntibioticHistory: false,
+            regStatus: 'Antre',
+            inQueue: true,
+            queueOrder: 7,
+            examStatus: 'Selesai',
+            obatStatus: 'Selesai',
+            activeExam: {
+              tanggal: '27 / 11 / 2026',
+              gejala: ['Demam'],
+              keluhan: 'Merasa meriang',
+              catatan: 'Suhu : 37,2',
+              resep: [
+                { nama: 'Paracetamol', cara: '3x1', catatan: 'Untuk 2 hari' }
+              ]
+            },
+            history: []
+          },
+          {
+            id: 'p8',
+            name: 'RASYAD BIN JULIONO',
+            blok: 'M4',
+            noRm: 'R2025-000019',
+            tglLahir: '11/04/1996',
+            alergiObat: 'Tidak Ada',
+            hasDiabetes: true,
+            hasAntibioticHistory: true,
+            regStatus: 'Antre',
+            inQueue: true,
+            queueOrder: 8,
+            examStatus: 'Selesai',
+            obatStatus: 'Selesai',
+            activeExam: {
+              tanggal: '27 / 11 / 2026',
+              gejala: ['Nyeri Sendi'],
+              keluhan: 'Pegal punggung',
+              catatan: 'Suhu : 36,7',
+              resep: [
+                { nama: 'Paracetamol', cara: '3x1', catatan: 'Sesudah makan' },
+                { nama: 'Vitamin C', cara: '1x1', catatan: 'Untuk 5 hari' }
+              ]
+            },
+            history: []
+          }
+        ]
+      };
+    }
+
+    // Load from localStorage or fallback to default
+    function loadClinicState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          return { ...getDefaultState(), ...parsed };
+        }
+      } catch (e) {
+        console.warn('Gagal memuat localStorage:', e);
+      }
+      return getDefaultState();
+    }
+
+    function saveClinicState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(clinicState));
+      } catch (e) {
+        console.warn('Gagal menyimpan localStorage:', e);
+      }
+    }
+
+    let clinicState = loadClinicState();
+
+    function resetDemoData() {
+      localStorage.removeItem(STORAGE_KEY);
+      clinicState = getDefaultState();
+      syncActiveUserUI();
+      renderAdminPanelContent();
+      showToast('Data demo berhasil direset ke kondisi awal!');
+    }
+
+    /**
+     * ACTIVE USER & ROLE HELPERS
+     */
+    function getActiveUser() {
+      return clinicState.users.find(u => u.id === clinicState.activeUserId) || clinicState.users[0];
+    }
+
+    function isCurrentUserAdmin() {
+      const user = getActiveUser();
+      return user && user.role === 'Admin' && user.aktif;
+    }
+
+    function syncActiveUserUI() {
+      const user = getActiveUser();
+      if (!user) return;
+      const homeInd = document.getElementById('homeActiveUserIndicator');
+      const drawerName = document.getElementById('drawerActiveUserName');
+      const drawerRole = document.getElementById('drawerActiveUserRole');
+
+      if (homeInd) homeInd.textContent = `Petugas: ${user.nama} (${user.role})`;
+      if (drawerName) drawerName.textContent = user.nama;
+      if (drawerRole) drawerRole.textContent = `${user.role} • ${user.aktif ? 'Aktif' : 'Nonaktif'}`;
+    }
+
+    /**
+     * TOAST NOTIFICATION HELPER
+     */
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const bgClass = type === 'success'
+        ? 'bg-emerald-600 text-white'
+        : type === 'warning'
+        ? 'bg-amber-500 text-slate-950'
+        : 'bg-navy text-white';
+
+      toast.className = `${bgClass} px-4 py-3 rounded-2xl shadow-xl text-xs font-semibold flex items-center justify-between gap-2 transition-all duration-300 transform translate-y-0 opacity-100`;
+      toast.innerHTML = `
+        <span>${message}</span>
+        <span class="text-[10px] opacity-80">OK</span>
+      `;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 2600);
+    }
+
+    /**
+     * NAVIGATION CONTROLLER
+     */
+    function navigateTo(viewName, patientId = null) {
+      clinicState.currentView = viewName;
+      if (patientId) {
+        clinicState.selectedPatientId = patientId;
+      }
+
+      // Hide all screens
+      document.querySelectorAll('.screen-view').forEach(el => {
+        el.classList.remove('active', 'splash-active');
+      });
+
+      const target = document.getElementById(`view-${viewName}`);
+      if (target) {
+        if (viewName === 'home') {
+          target.classList.add('splash-active');
+        } else {
+          target.classList.add('active');
+        }
+      }
+
+      syncActiveUserUI();
+
+      // Render data for target view
+      if (viewName === 'pendaftaran') {
+        renderPendaftaranList();
+      } else if (viewName === 'pemeriksaan') {
+        renderPemeriksaanList();
+      } else if (viewName === 'form-pemeriksaan') {
+        renderFormPemeriksaan();
+      } else if (viewName === 'pelayanan_obat') {
+        renderPelayananObatList();
+      } else if (viewName === 'detail-obat') {
+        renderDetailObat();
+      } else if (viewName === 'admin') {
+        setAdminTab(clinicState.adminActiveTab || 'pasien');
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /**
+     * DRAWER SIDEBAR CONTROLS (GAMBAR 3)
+     */
+    function openDrawer() {
+      syncActiveUserUI();
+      document.getElementById('drawerBackdrop').classList.add('open');
+      document.getElementById('drawerPanel').classList.add('open');
+    }
+
+    function closeDrawer() {
+      document.getElementById('drawerBackdrop').classList.remove('open');
+      document.getElementById('drawerPanel').classList.remove('open');
+    }
+
+    function toggleDrawerAccordion() {
+      const content = document.getElementById('drawerAccordionContent');
+      const icon = document.getElementById('drawerAccordionIcon');
+      content.classList.toggle('hidden');
+      icon.classList.toggle('rotate-180');
+    }
+
+    function toggleAdminDrawerAccordion() {
+      const content = document.getElementById('drawerAdminAccordionContent');
+      const icon = document.getElementById('drawerAdminAccordionIcon');
+      content.classList.toggle('hidden');
+      icon.classList.toggle('rotate-180');
+    }
+
+    function navigateFromDrawer(targetView, subMode = null) {
+      closeDrawer();
+      if (targetView === 'pendaftaran') {
+        clinicState.filterPendaftaranQueueOnly = (subMode === 'hari_ini');
+        navigateTo('pendaftaran');
+        if (subMode === 'riwayat') {
+          showToast('Menampilkan seluruh riwayat & daftar pasien WBP', 'info');
+        }
+      } else if (targetView === 'admin') {
+        clinicState.adminActiveTab = subMode || 'pasien';
+        navigateTo('admin');
+      } else {
+        navigateTo(targetView);
+      }
+    }
+
+    /**
+     * 1. PENDAFTARAN VIEW LOGIC (GAMBAR 2)
+     */
+    function toggleFilterAntreanPendaftaran() {
+      clinicState.filterPendaftaranQueueOnly = !clinicState.filterPendaftaranQueueOnly;
+      renderPendaftaranList();
+    }
+
+    function registerPatientToQueue(patientId) {
+      const patient = clinicState.patients.find(p => p.id === patientId);
+      if (!patient) return;
+
+      if (patient.regStatus === 'Antre') {
+        showToast(`${patient.name} sudah terdaftar dalam antrean hari ini.`, 'warning');
+        return;
+      }
+
+      patient.regStatus = 'Antre';
+      patient.inQueue = true;
+      if (patient.examStatus === 'Belum terdaftar') {
+        patient.examStatus = 'Belum Selesai';
+      }
+      if (patient.obatStatus === 'Belum terdaftar') {
+        patient.obatStatus = 'Belum Selesai';
+      }
+
+      saveClinicState();
+      renderPendaftaranList();
+      showToast(`${patient.name} berhasil didaftarkan ke antrean!`);
+    }
+
+    function openPatientDetailModal(patientId) {
+      const p = clinicState.patients.find(item => item.id === patientId);
+      if (!p) return;
+
+      const modalBody = document.getElementById('patientModalBody');
+      modalBody.innerHTML = `
+        <h3 class="text-lg font-extrabold text-navy mb-3">${p.name}</h3>
+        <div class="space-y-2 text-xs text-slate-700 bg-slate-50 p-4 rounded-2xl">
+          <div class="flex justify-between"><span class="font-bold text-slate-500">BLOK HUNIAN</span><span class="font-bold text-slate-900">${p.blok}</span></div>
+          <div class="flex justify-between"><span class="font-bold text-slate-500">NO. REKAM MEDIS</span><span class="font-bold text-slate-900">${p.noRm}</span></div>
+          <div class="flex justify-between"><span class="font-bold text-slate-500">TANGGAL LAHIR</span><span class="font-bold text-slate-900">${p.tglLahir}</span></div>
+          <div class="flex justify-between"><span class="font-bold text-slate-500">ALERGI OBAT</span><span class="font-bold text-rose-600">${p.alergiObat}</span></div>
+          <div class="flex justify-between"><span class="font-bold text-slate-500">STATUS ANTREAN</span><span class="font-bold text-blueRoyal">${p.regStatus}</span></div>
+        </div>
+        <div class="mt-3 flex flex-col gap-2">
+          <span class="text-center py-2 px-3 rounded-full text-[11px] font-semibold ${p.hasDiabetes ? 'bg-[#3A5A8C] text-white' : 'bg-slate-200 text-slate-600'}">
+            ${p.hasDiabetes ? 'Pasien dengan Riwayat Diabetes Melitus' : 'Tidak Ada Riwayat Diabetes Melitus'}
+          </span>
+          <span class="text-center py-2 px-3 rounded-full text-[11px] font-semibold ${p.hasAntibioticHistory ? 'bg-[#3A5A8C] text-white' : 'bg-slate-200 text-slate-600'}">
+            ${p.hasAntibioticHistory ? 'Ada Riwayat Minum Antibiotik' : 'Tidak Ada Riwayat Minum Antibiotik'}
+          </span>
+        </div>
+      `;
+      document.getElementById('patientDetailModal').classList.remove('hidden');
+    }
+
+    function closePatientModal() {
+      document.getElementById('patientDetailModal').classList.add('hidden');
+    }
+
+    function renderPendaftaranList() {
+      const searchQuery = (document.getElementById('pendaftaranSearchInput')?.value || '').trim().toLowerCase();
+      const container = document.getElementById('pendaftaranListContainer');
+      const filterBanner = document.getElementById('pendaftaranFilterBanner');
+
+      // Update dynamic Total Antrean counter (baseline 7 + newly registered)
+      const registeredCount = clinicState.patients.filter(p => p.regStatus === 'Antre').length;
+      const displayTotalAntrean = 7 + registeredCount; // Starts at 10 (7 + 3 initial 'Antre')
+      document.getElementById('pendaftaranTotalAntreanText').textContent = `Total Antrean : ${displayTotalAntrean}`;
+
+      if (clinicState.filterPendaftaranQueueOnly) {
+        filterBanner.classList.remove('hidden');
+      } else {
+        filterBanner.classList.add('hidden');
+      }
+
+      // Filter patients
+      const filtered = clinicState.patients.filter(p => {
+        const matchQuery =
+          p.name.toLowerCase().includes(searchQuery) ||
+          p.blok.toLowerCase().includes(searchQuery) ||
+          p.noRm.toLowerCase().includes(searchQuery);
+        const matchQueue = clinicState.filterPendaftaranQueueOnly ? p.regStatus === 'Antre' : true;
+        return matchQuery && matchQueue;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="card-soft p-8 text-center text-slate-400 text-sm">
+            Data pasien tidak ditemukan.
+          </div>
+        `;
+        return;
+      }
+
+      // Group by Blok (Blok C2, Blok M4, etc.)
+      const groups = {};
+      filtered.forEach(p => {
+        const key = `Blok ${p.blok}`;
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(p);
+      });
+
+      let html = '';
+      Object.keys(groups).forEach(blokTitle => {
+        html += `<div>`;
+        html += `<h3 class="text-[14px] font-bold text-[#757D8A] mb-2.5 pl-1">${blokTitle}</h3>`;
+        html += `<div class="space-y-3">`;
+
+        groups[blokTitle].forEach(p => {
+          const isAntre = p.regStatus === 'Antre';
+          const statusBadgeClass = isAntre
+            ? 'bg-[#F8DF6A] text-white'
+            : 'bg-[#ADB8C7] text-white';
+
+          html += `
+            <div class="card-soft px-4 py-3.5 flex items-center justify-between gap-2">
+              <!-- Left Info -->
+              <div class="min-w-0 flex-1">
+                <h4 class="text-[13.5px] font-extrabold text-navy uppercase truncate">${p.name}</h4>
+                <div class="mt-1 flex items-end justify-between gap-2">
+                  <div class="text-[11px] leading-tight text-slate-800">
+                    <p><span class="font-bold">BLOK:</span> ${p.blok}</p>
+                    <p class="mt-0.5"><span class="font-bold">NO. RM:</span> ${p.noRm}</p>
+                  </div>
+                  <!-- Outline DETAIL button -->
+                  <button onclick="openPatientDetailModal('${p.id}')" class="shrink-0 h-6 pl-2.5 pr-1 rounded-full border border-slate-400 bg-white flex items-center gap-1.5 text-[9.5px] font-extrabold text-navy hover:bg-slate-50 active:scale-95 transition">
+                    <span>DETAIL</span>
+                    <span class="w-4 h-4 rounded-full bg-navy text-white flex items-center justify-center">
+                      <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10a7 7 0 11-14 0 7 7 0 0114 0z" />
+                      </svg>
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Right Status & + DAFTARKAN Button -->
+              <div class="shrink-0 flex flex-col items-center gap-1.5 w-[112px]">
+                <span class="w-full text-center py-0.5 px-2 rounded-full text-[9.5px] font-bold ${statusBadgeClass}">
+                  ${p.regStatus}
+                </span>
+                <button onclick="registerPatientToQueue('${p.id}')" class="w-full py-1.5 px-2.5 rounded-full bg-[#37D080] hover:bg-[#2EC073] text-white font-extrabold text-[10.5px] flex items-center justify-center gap-1 shadow-sm active:scale-95 transition">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                  </svg>
+                  <span>DAFTARKAN</span>
+                </button>
+              </div>
+            </div>
+          `;
+        });
+
+        html += `</div></div>`;
+      });
+
+      container.innerHTML = html;
+    }
+
+    /**
+     * 2. PEMERIKSAAN VIEW LOGIC (GAMBAR 4)
+     */
+    function setPemeriksaanFilter(status) {
+      clinicState.filterExamStatus = (clinicState.filterExamStatus === status) ? 'all' : status;
+      renderPemeriksaanList();
+    }
+
+    function renderPemeriksaanList() {
+      const container = document.getElementById('pemeriksaanListContainer');
+      const notice = document.getElementById('examFilterNotice');
+      const label = document.getElementById('examFilterLabel');
+
+      // Calculate Counters
+      const belumItems = clinicState.patients.filter(p => p.examStatus !== 'Selesai');
+      const selesaiItems = clinicState.patients.filter(p => p.examStatus === 'Selesai');
+
+      document.getElementById('examBelumCountText').textContent = `Belum Selesai : ${clinicState.baseExamBelumOffset + belumItems.length}`;
+      document.getElementById('examSelesaiCountText').textContent = `Telah Selesai : ${clinicState.baseExamSelesaiOffset + selesaiItems.length}`;
+
+      let list = clinicState.patients;
+      if (clinicState.filterExamStatus === 'belum') {
+        list = belumItems;
+        notice.classList.remove('hidden');
+        label.textContent = 'Menampilkan: Belum Selesai';
+      } else if (clinicState.filterExamStatus === 'selesai') {
+        list = selesaiItems;
+        notice.classList.remove('hidden');
+        label.textContent = 'Menampilkan: Telah Selesai';
+      } else {
+        notice.classList.add('hidden');
+      }
+
+      // Urutkan: pasien yang belum selesai di atas, yang sudah 'Selesai' pindah ke paling belakang
+      const sortedList = [...list].sort((a, b) => {
+        const aDone = a.examStatus === 'Selesai' ? 1 : 0;
+        const bDone = b.examStatus === 'Selesai' ? 1 : 0;
+        if (aDone !== bDone) return aDone - bDone;
+        return (a.queueOrder || 0) - (b.queueOrder || 0);
+      });
+
+      let html = '';
+      sortedList.forEach((p, idx) => {
+        const isDone = p.examStatus === 'Selesai';
+        const badgeClass = isDone
+          ? 'bg-[#7CD957] text-white'
+          : 'bg-[#ADB8C7] text-white';
+        const btnLabel = isDone ? 'Ubah Pemeriksaan' : 'Mulai Pemeriksaan';
+
+        html += `
+          <div class="flex items-center gap-3">
+            <!-- Numbered Index -->
+            <span class="w-5 text-[15px] font-extrabold text-navy shrink-0">${idx + 1}.</span>
+
+            <!-- Patient Card -->
+            <div class="card-soft flex-1 px-4 py-3.5 flex items-center justify-between gap-2 min-w-0">
+              <div class="min-w-0 flex-1">
+                <h4 class="text-[13.5px] font-extrabold text-navy uppercase truncate">${p.name}</h4>
+                <div class="mt-1 text-[11px] leading-tight text-slate-800">
+                  <p><span class="font-bold">BLOK:</span> ${p.blok}</p>
+                  <p class="mt-0.5"><span class="font-bold">NO. RM:</span> ${p.noRm}</p>
+                </div>
+              </div>
+
+              <div class="shrink-0 flex flex-col items-center gap-1.5 w-[126px]">
+                <span class="w-[82%] text-center py-0.5 px-2 rounded-full text-[9.5px] font-bold ${badgeClass}">
+                  ${p.examStatus}
+                </span>
+                <button onclick="openExaminationForm('${p.id}')" class="btn-purple-gradient w-full py-2 px-2.5 rounded-full text-white font-bold text-[10.5px] shadow-sm text-center">
+                  ${btnLabel}
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    /**
+     * 3. FORM PEMERIKSAAN PASIEN LOGIC (GAMBAR 5)
+     */
+    function buildPatientProfileHeaderHTML(p) {
+      return `
+        <h2 class="text-center text-[19px] font-extrabold text-navy uppercase tracking-wide mb-3.5">${p.name}</h2>
+        <div class="flex items-start justify-between gap-2">
+          <!-- Left Medical Info -->
+          <div class="text-[11px] leading-[1.45] text-slate-900">
+            <p><span class="font-bold">BLOK:</span> ${p.blok}</p>
+            <p><span class="font-bold">NO. RM:</span> ${p.noRm}</p>
+            <p><span class="font-bold">TGL LAHIR:</span> ${p.tglLahir}</p>
+            <p><span class="font-bold">ALERGI OBAT:</span> ${p.alergiObat}</p>
+          </div>
+
+          <!-- Right Medical History Pill Badges -->
+          <div class="flex flex-col gap-1.5 w-[148px] shrink-0">
+            <div class="py-1.5 px-2.5 rounded-full text-center text-[8.5px] font-semibold leading-tight ${p.hasDiabetes ? 'bg-[#3A5A8C] text-white' : 'bg-[#DCDFE4] text-slate-800'}">
+              ${p.hasDiabetes ? 'Pasien dengan Riwayat<br>Diabetes Melitus' : 'Tidak Ada Riwayat<br>Diabetes Melitus'}
+            </div>
+            <div class="py-1.5 px-2.5 rounded-full text-center text-[8.5px] font-semibold leading-tight ${p.hasAntibioticHistory ? 'bg-[#3A5A8C] text-white' : 'bg-[#DCDFE4] text-slate-800'}">
+              ${p.hasAntibioticHistory ? 'Pasien dengan Riwayat<br>Minum Antibiotik' : 'Tidak Ada Riwayat Minum<br>Antibiotik'}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openExaminationForm(patientId) {
+      const p = clinicState.patients.find(item => item.id === patientId);
+      if (!p) return;
+
+      clinicState.selectedPatientId = patientId;
+      // Clone existing active exam into draft
+      clinicState.draftGejala = [...(p.activeExam.gejala || [])];
+      clinicState.draftPrescriptions = (p.activeExam.resep || []).map(r => ({ ...r }));
+
+      navigateTo('form-pemeriksaan', patientId);
+    }
+
+    function renderFormPemeriksaan() {
+      const p = clinicState.patients.find(item => item.id === clinicState.selectedPatientId) || clinicState.patients[0];
+      if (!p) return;
+
+      // Top Profile Card
+      document.getElementById('examFormPatientHeader').innerHTML = buildPatientProfileHeaderHTML(p);
+
+      // Populate dynamic Gejala Dropdown from Admin Master Diseases
+      const gejalaSelect = document.getElementById('examGejalaSelect');
+      gejalaSelect.innerHTML = `<option value="">[ Pilih Opsi... ]</option>` +
+        clinicState.diseases.map(d => `<option value="${d.nama}">${d.nama} (${d.kode})</option>`).join('');
+
+      // Populate dynamic Resep Obat Dropdown from Admin Master Medicines
+      const drugSelect = document.getElementById('rxDrugSelect');
+      drugSelect.innerHTML = `<option value="">Nama Obat</option>` +
+        clinicState.medicines.map(m => `<option value="${m.nama}">${m.nama} (${m.satuan})</option>`).join('');
+
+      // Form Fields
+      document.getElementById('examFormDateDisplay').textContent = p.activeExam.tanggal || '27 / 11 / 2026';
+      document.getElementById('examKeluhanInput').value = p.activeExam.keluhan || '';
+      document.getElementById('examCatatanInput').value = p.activeExam.catatan || '';
+      gejalaSelect.value = '';
+
+      renderSelectedGejalaTags();
+      renderDraftPrescriptionList();
+      renderHistoryCards('examFormHistoryContainer', p.history);
+    }
+
+    function handleAddGejalaTag() {
+      const select = document.getElementById('examGejalaSelect');
+      const val = select.value;
+      if (!val) return;
+      if (!clinicState.draftGejala.includes(val)) {
+        clinicState.draftGejala.push(val);
+        renderSelectedGejalaTags();
+      }
+      select.value = '';
+    }
+
+    function removeGejalaTag(tag) {
+      clinicState.draftGejala = clinicState.draftGejala.filter(item => item !== tag);
+      renderSelectedGejalaTags();
+    }
+
+    function renderSelectedGejalaTags() {
+      const container = document.getElementById('examSelectedGejalaTags');
+      if (clinicState.draftGejala.length === 0) {
+        container.innerHTML = '';
+        return;
+      }
+      container.innerHTML = clinicState.draftGejala.map(tag => `
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-navy border border-blue-200 text-[11px] font-semibold">
+          <span>${tag}</span>
+          <button type="button" onclick="removeGejalaTag('${tag}')" class="text-rose-500 font-bold hover:text-rose-700">&times;</button>
+        </span>
+      `).join('');
+    }
+
+    function addPrescriptionItem() {
+      const drugSelect = document.getElementById('rxDrugSelect');
+      const dosageInput = document.getElementById('rxDosageInput');
+      const noteInput = document.getElementById('rxNoteInput');
+
+      const nama = drugSelect.value.trim();
+      const cara = dosageInput.value.trim();
+      const catatan = noteInput.value.trim();
+
+      if (!nama) {
+        showToast('Pilih nama obat terlebih dahulu.', 'warning');
+        return;
+      }
+
+      clinicState.draftPrescriptions.push({ nama, cara, catatan });
+
+      // Reset inputs
+      drugSelect.value = '';
+      dosageInput.value = '';
+      noteInput.value = '';
+
+      renderDraftPrescriptionList();
+    }
+
+    function removePrescriptionItem(index) {
+      clinicState.draftPrescriptions.splice(index, 1);
+      renderDraftPrescriptionList();
+    }
+
+    function renderDraftPrescriptionList() {
+      const container = document.getElementById('examPrescriptionList');
+      if (clinicState.draftPrescriptions.length === 0) {
+        container.innerHTML = `<p class="text-[11.5px] text-slate-400 italic py-1">Belum ada resep obat ditambahkan.</p>`;
+        return;
+      }
+
+      container.innerHTML = clinicState.draftPrescriptions.map((item, idx) => `
+        <div class="grid grid-cols-12 items-center text-[12px] text-slate-900 py-0.5">
+          <div class="col-span-5 font-medium truncate pr-1">${idx + 1}. ${item.nama}</div>
+          <div class="col-span-3 text-slate-800">${item.cara || ''}</div>
+          <div class="col-span-3 text-slate-800 truncate">${item.catatan || ''}</div>
+          <div class="col-span-1 flex justify-end">
+            <button type="button" onclick="removePrescriptionItem(${idx})" aria-label="Hapus Obat" class="w-5 h-5 rounded-full bg-red-600 hover:bg-red-700 text-white flex items-center justify-center active:scale-90 transition">
+              <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function submitExaminationForm() {
+      const p = clinicState.patients.find(item => item.id === clinicState.selectedPatientId);
+      if (!p) return;
+
+      const keluhan = document.getElementById('examKeluhanInput').value.trim();
+      const catatan = document.getElementById('examCatatanInput').value.trim();
+
+      p.activeExam = {
+        tanggal: document.getElementById('examFormDateDisplay').textContent,
+        gejala: clinicState.draftGejala.length > 0 ? [...clinicState.draftGejala] : ['Demam'],
+        keluhan: keluhan,
+        catatan: catatan || 'Suhu : 36,8',
+        resep: clinicState.draftPrescriptions.map(r => ({ ...r }))
+      };
+
+      p.examStatus = 'Selesai';
+      p.obatStatus = 'Belum Selesai';
+      p.regStatus = 'Antre';
+
+      saveClinicState();
+      showToast(`Pemeriksaan ${p.name} selesai & dikirim ke Pelayanan Obat!`);
+      navigateTo('pemeriksaan');
+    }
+
+    function renderHistoryCards(containerId, historyList) {
+      const container = document.getElementById(containerId);
+      if (!historyList || historyList.length === 0) {
+        container.innerHTML = '';
+        return;
+      }
+
+      container.innerHTML = historyList.map(h => `
+        <div class="card-soft p-6 space-y-3 text-[12.5px] text-slate-900">
+          <div>
+            <p class="font-bold text-black">Tanggal Pemeriksaan</p>
+            <p class="mt-0.5">${h.tanggal}</p>
+          </div>
+          <div>
+            <p class="font-bold text-black">Gejala</p>
+            <p class="mt-0.5">${(h.gejala || []).join(', ') || '-'}</p>
+          </div>
+          <div>
+            <p class="font-bold text-black">Keluhan</p>
+            <p class="mt-0.5">${h.keluhan || '-'}</p>
+          </div>
+          <div>
+            <p class="font-bold text-black">Catatan</p>
+            <p class="mt-0.5">${h.catatan || '-'}</p>
+          </div>
+          ${h.resep && h.resep.length > 0 ? `
+            <div>
+              <p class="font-bold text-black mb-1">Resep Obat</p>
+              <div class="space-y-1">
+                ${h.resep.map((r, i) => `
+                  <div class="grid grid-cols-12">
+                    <span class="col-span-5">${i + 1}. ${r.nama}</span>
+                    <span class="col-span-3">${r.cara || ''}</span>
+                    <span class="col-span-4">${r.catatan || ''}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `).join('');
+    }
+
+    /**
+     * 4. PELAYANAN OBAT VIEW LOGIC (GAMBAR 6)
+     */
+    function setObatFilter(status) {
+      clinicState.filterObatStatus = (clinicState.filterObatStatus === status) ? 'all' : status;
+      renderPelayananObatList();
+    }
+
+    function renderPelayananObatList() {
+      const container = document.getElementById('pelayananObatListContainer');
+      const notice = document.getElementById('obatFilterNotice');
+      const label = document.getElementById('obatFilterLabel');
+
+      const belumItems = clinicState.patients.filter(p => p.obatStatus !== 'Selesai');
+      const selesaiItems = clinicState.patients.filter(p => p.obatStatus === 'Selesai');
+
+      document.getElementById('obatBelumCountText').textContent = `Belum Selesai : ${clinicState.baseObatBelumOffset + belumItems.length}`;
+      document.getElementById('obatSelesaiCountText').textContent = `Telah Selesai : ${clinicState.baseObatSelesaiOffset + selesaiItems.length}`;
+
+      let list = clinicState.patients;
+      if (clinicState.filterObatStatus === 'belum') {
+        list = belumItems;
+        notice.classList.remove('hidden');
+        label.textContent = 'Menampilkan: Belum Selesai';
+      } else if (clinicState.filterObatStatus === 'selesai') {
+        list = selesaiItems;
+        notice.classList.remove('hidden');
+        label.textContent = 'Menampilkan: Telah Selesai';
+      } else {
+        notice.classList.add('hidden');
+      }
+
+      // Urutkan: pasien yang belum terlayani obatnya di atas, yang sudah 'Selesai' pindah ke paling belakang
+      const sortedList = [...list].sort((a, b) => {
+        const aDone = a.obatStatus === 'Selesai' ? 1 : 0;
+        const bDone = b.obatStatus === 'Selesai' ? 1 : 0;
+        if (aDone !== bDone) return aDone - bDone;
+        return (a.queueOrder || 0) - (b.queueOrder || 0);
+      });
+
+      let html = '';
+      sortedList.forEach((p, idx) => {
+        const isDone = p.obatStatus === 'Selesai';
+        const badgeClass = isDone
+          ? 'bg-[#7CD957] text-white'
+          : 'bg-[#ADB8C7] text-white';
+
+        html += `
+          <div class="flex items-center gap-3">
+            <!-- Numbered Index -->
+            <span class="w-5 text-[15px] font-extrabold text-navy shrink-0">${idx + 1}.</span>
+
+            <!-- Patient Card -->
+            <div class="card-soft flex-1 px-4 py-3.5 flex items-center justify-between gap-2 min-w-0">
+              <div class="min-w-0 flex-1">
+                <h4 class="text-[13.5px] font-extrabold text-navy uppercase truncate">${p.name}</h4>
+                <div class="mt-1 text-[11px] leading-tight text-slate-800">
+                  <p><span class="font-bold">BLOK:</span> ${p.blok}</p>
+                  <p class="mt-0.5"><span class="font-bold">NO. RM:</span> ${p.noRm}</p>
+                </div>
+              </div>
+
+              <div class="shrink-0 flex flex-col items-center gap-1.5 w-[126px]">
+                <span class="w-[82%] text-center py-0.5 px-2 rounded-full text-[9.5px] font-bold ${badgeClass}">
+                  ${p.obatStatus}
+                </span>
+                <button onclick="openDetailObat('${p.id}')" class="btn-purple-gradient w-full py-2 px-2.5 rounded-full text-white font-bold text-[10.5px] shadow-sm text-center">
+                  Detail Obat
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    /**
+     * 5. DETAIL PELAYANAN OBAT VIEW LOGIC (GAMBAR 7)
+     */
+    function openDetailObat(patientId) {
+      navigateTo('detail-obat', patientId);
+    }
+
+    function renderDetailObat() {
+      const p = clinicState.patients.find(item => item.id === clinicState.selectedPatientId) || clinicState.patients[0];
+      if (!p) return;
+
+      document.getElementById('obatDetailPatientHeader').innerHTML = buildPatientProfileHeaderHTML(p);
+
+      const exam = p.activeExam;
+      const isObatDone = p.obatStatus === 'Selesai';
+
+      const resepRows = (exam.resep && exam.resep.length > 0)
+        ? exam.resep.map((r, i) => `
+            <div class="grid grid-cols-12 text-[12.5px] text-slate-900 py-0.5">
+              <div class="col-span-5">${i + 1}. ${r.nama}</div>
+              <div class="col-span-3">${r.cara || ''}</div>
+              <div class="col-span-4">${r.catatan || ''}</div>
+            </div>
+          `).join('')
+        : `<p class="text-xs text-slate-400 italic">Tidak ada resep obat.</p>`;
+
+      document.getElementById('obatDetailActiveCard').innerHTML = `
+        <div class="space-y-4 text-[12.5px] text-slate-900">
+          <div>
+            <p class="font-bold text-black">Tanggal Pemeriksaan</p>
+            <p class="mt-0.5">${exam.tanggal || '27 / 11 / 2026'}</p>
+          </div>
+
+          <div>
+            <p class="font-bold text-black">Gejala</p>
+            <p class="mt-0.5">${(exam.gejala && exam.gejala.length > 0) ? exam.gejala.join(', ') : '-'}</p>
+          </div>
+
+          <div>
+            <p class="font-bold text-black">Keluhan</p>
+            <p class="mt-0.5">${exam.keluhan ? exam.keluhan : '-'}</p>
+          </div>
+
+          <div>
+            <p class="font-bold text-black">Catatan</p>
+            <p class="mt-0.5">${exam.catatan ? exam.catatan : '-'}</p>
+          </div>
+
+          <div>
+            <p class="font-bold text-black mb-1.5">Resep Obat</p>
+            <div class="space-y-1">
+              ${resepRows}
+            </div>
+          </div>
+
+          <div class="pt-4 flex justify-center">
+            <button
+              type="button"
+              onclick="completePatientMedication('${p.id}')"
+              class="w-[88%] py-3.5 px-5 rounded-full ${isObatDone ? 'bg-emerald-600' : 'bg-[#7CD957] hover:bg-[#6EC94A]'} text-white font-bold text-[13.5px] shadow-[0_6px_18px_rgba(124,217,87,0.4)] active:scale-[0.98] transition"
+            >
+              ${isObatDone ? 'Pengobatan Telah Selesai ✓' : 'Selesaikan Pengobatan Pasien Ini'}
+            </button>
+          </div>
+        </div>
+      `;
+
+      renderHistoryCards('obatDetailHistoryContainer', p.history);
+    }
+
+    function completePatientMedication(patientId) {
+      const p = clinicState.patients.find(item => item.id === patientId);
+      if (!p) return;
+
+      p.obatStatus = 'Selesai';
+      p.examStatus = 'Selesai';
+      saveClinicState();
+      showToast(`Pelayanan obat untuk ${p.name} telah diselesaikan!`);
+      navigateTo('pelayanan_obat');
+    }
+
+    /**
+     * =====================================================================
+     * 6. ADMIN PANEL LOGIC (DATA PASIEN, PENYAKIT, OBAT, PENGGUNA)
+     * =====================================================================
+     */
+    let adminModalState = {
+      mode: 'add', // 'add' | 'edit'
+      entityType: 'pasien', // 'pasien' | 'penyakit' | 'obat' | 'pengguna'
+      editId: null
+    };
+
+    function setAdminTab(tabName) {
+      clinicState.adminActiveTab = tabName;
+      const tabs = ['pasien', 'penyakit', 'obat', 'pengguna'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`adminTab-${t}`);
+        if (!btn) return;
+        if (t === tabName) {
+          btn.className = 'shrink-0 px-3.5 py-2 rounded-full text-[11px] font-extrabold bg-navy text-white shadow-sm transition';
+        } else {
+          btn.className = 'shrink-0 px-3.5 py-2 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+        }
+      });
+
+      const searchInput = document.getElementById('adminSearchInput');
+      const addBtnLabel = document.getElementById('adminAddButtonLabel');
+      const sectionHeading = document.getElementById('adminSectionHeading');
+
+      if (tabName === 'pasien') {
+        searchInput.placeholder = 'Cari Nama / Blok / No. RM Pasien...';
+        addBtnLabel.textContent = 'Pasien Baru';
+        sectionHeading.textContent = 'Master Data Pasien (WBP)';
+      } else if (tabName === 'penyakit') {
+        searchInput.placeholder = 'Cari Kode / Nama Penyakit / Gejala...';
+        addBtnLabel.textContent = 'Penyakit';
+        sectionHeading.textContent = 'Master Jenis Penyakit & Gejala';
+      } else if (tabName === 'obat') {
+        searchInput.placeholder = 'Cari Kode / Nama Obat / Satuan...';
+        addBtnLabel.textContent = 'Obat Baru';
+        sectionHeading.textContent = 'Master Jenis Obat Klinik';
+      } else if (tabName === 'pengguna') {
+        searchInput.placeholder = 'Cari Nama / NIP / Role Pengguna...';
+        addBtnLabel.textContent = 'Pengguna';
+        sectionHeading.textContent = 'Pengguna Aplikasi & Hak Akses';
+      }
+
+      searchInput.value = '';
+      renderAdminPanelContent();
+    }
+
+    function renderAdminPanelContent() {
+      const tab = clinicState.adminActiveTab;
+      const query = (document.getElementById('adminSearchInput')?.value || '').trim().toLowerCase();
+      const container = document.getElementById('adminListContainer');
+      const countBadge = document.getElementById('adminItemCountBadge');
+      const warningBanner = document.getElementById('adminAccessWarningBanner');
+      const addButton = document.getElementById('adminAddButton');
+
+      const activeUser = getActiveUser();
+      const isAdmin = isCurrentUserAdmin();
+
+      if (!isAdmin && activeUser) {
+        warningBanner.classList.remove('hidden');
+        document.getElementById('warningRoleName').textContent = activeUser.role;
+      } else {
+        warningBanner.classList.add('hidden');
+      }
+
+      // Lock Add button on Pengguna tab if not Admin
+      if (tab === 'pengguna' && !isAdmin) {
+        addButton.classList.add('opacity-50');
+      } else {
+        addButton.classList.remove('opacity-50');
+      }
+
+      if (tab === 'pasien') {
+        const list = clinicState.patients.filter(p =>
+          p.name.toLowerCase().includes(query) ||
+          p.blok.toLowerCase().includes(query) ||
+          p.noRm.toLowerCase().includes(query)
+        );
+        countBadge.textContent = `${list.length} Pasien`;
+
+        if (list.length === 0) {
+          container.innerHTML = `<div class="card-soft p-8 text-center text-slate-400 text-xs">Tidak ada data pasien yang sesuai.</div>`;
+          return;
+        }
+
+        container.innerHTML = list.map(p => `
+          <div class="card-soft p-4 flex items-start justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-full bg-blue-50 text-navy font-extrabold text-[9.5px]">BLOK ${p.blok}</span>
+                <span class="text-[10px] font-bold text-slate-500">${p.noRm}</span>
+              </div>
+              <h4 class="text-[13.5px] font-extrabold text-navy uppercase mt-1 truncate">${p.name}</h4>
+              <div class="mt-1.5 text-[10.5px] text-slate-600 space-y-0.5">
+                <p><span class="font-semibold">Tgl Lahir:</span> ${p.tglLahir} &bull; <span class="font-semibold">Alergi:</span> <span class="${p.alergiObat !== 'Tidak Ada' ? 'text-rose-600 font-bold' : ''}">${p.alergiObat}</span></p>
+                <div class="flex flex-wrap gap-1 pt-1">
+                  <span class="px-2 py-0.5 rounded-full text-[9px] font-bold ${p.hasDiabetes ? 'bg-[#3A5A8C] text-white' : 'bg-slate-100 text-slate-500'}">
+                    ${p.hasDiabetes ? 'Diabetes: Ya' : 'Diabetes: Tidak'}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-full text-[9px] font-bold ${p.hasAntibioticHistory ? 'bg-[#3A5A8C] text-white' : 'bg-slate-100 text-slate-500'}">
+                    ${p.hasAntibioticHistory ? 'Riwayat Antibiotik: Ada' : 'Antibiotik: Tidak Ada'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5 shrink-0">
+              <button onclick="openAdminModal('edit', '${p.id}')" class="px-3 py-1.5 rounded-full bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-[10px] flex items-center justify-center gap-1 shadow-sm active:scale-95 transition">
+                <span>Ubah</span>
+              </button>
+              <button onclick="requestDeleteAdminItem('pasien', '${p.id}', '${p.name.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-full bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-[10px] flex items-center justify-center gap-1 active:scale-95 transition">
+                <span>Hapus</span>
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      else if (tab === 'penyakit') {
+        const list = clinicState.diseases.filter(d =>
+          d.nama.toLowerCase().includes(query) ||
+          d.kode.toLowerCase().includes(query) ||
+          d.kategori.toLowerCase().includes(query)
+        );
+        countBadge.textContent = `${list.length} Jenis`;
+
+        if (list.length === 0) {
+          container.innerHTML = `<div class="card-soft p-8 text-center text-slate-400 text-xs">Tidak ada data penyakit/gejala.</div>`;
+          return;
+        }
+
+        container.innerHTML = list.map(d => `
+          <div class="card-soft p-4 flex items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 font-extrabold text-[9.5px]">${d.kode}</span>
+                <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-bold text-[9.5px]">${d.kategori}</span>
+              </div>
+              <h4 class="text-[14px] font-extrabold text-navy mt-1">${d.nama}</h4>
+              <p class="text-[11px] text-slate-500 mt-0.5 truncate">${d.keterangan || '-'}</p>
+            </div>
+            <div class="flex flex-col gap-1.5 shrink-0">
+              <button onclick="openAdminModal('edit', '${d.id}')" class="px-3 py-1.5 rounded-full bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-[10px] shadow-sm active:scale-95 transition">
+                Ubah
+              </button>
+              <button onclick="requestDeleteAdminItem('penyakit', '${d.id}', '${d.nama.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-full bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-[10px] active:scale-95 transition">
+                Hapus
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      else if (tab === 'obat') {
+        const list = clinicState.medicines.filter(m =>
+          m.nama.toLowerCase().includes(query) ||
+          m.kode.toLowerCase().includes(query) ||
+          m.satuan.toLowerCase().includes(query)
+        );
+        countBadge.textContent = `${list.length} Obat`;
+
+        if (list.length === 0) {
+          container.innerHTML = `<div class="card-soft p-8 text-center text-slate-400 text-xs">Tidak ada data obat klinik.</div>`;
+          return;
+        }
+
+        container.innerHTML = list.map(m => `
+          <div class="card-soft p-4 flex items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-full bg-blue-50 text-blueRoyal font-extrabold text-[9.5px]">${m.kode}</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[9.5px]">Stok: ${m.stok} ${m.satuan}</span>
+              </div>
+              <h4 class="text-[14px] font-extrabold text-navy mt-1">${m.nama}</h4>
+              <p class="text-[11px] text-slate-500 mt-0.5 truncate">${m.keterangan || '-'}</p>
+            </div>
+            <div class="flex flex-col gap-1.5 shrink-0">
+              <button onclick="openAdminModal('edit', '${m.id}')" class="px-3 py-1.5 rounded-full bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-[10px] shadow-sm active:scale-95 transition">
+                Ubah
+              </button>
+              <button onclick="requestDeleteAdminItem('obat', '${m.id}', '${m.nama.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-full bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-[10px] active:scale-95 transition">
+                Hapus
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      else if (tab === 'pengguna') {
+        const list = clinicState.users.filter(u =>
+          u.nama.toLowerCase().includes(query) ||
+          u.username.toLowerCase().includes(query) ||
+          u.role.toLowerCase().includes(query) ||
+          u.nip.toLowerCase().includes(query)
+        );
+        countBadge.textContent = `${list.length} Pengguna`;
+
+        if (list.length === 0) {
+          container.innerHTML = `<div class="card-soft p-8 text-center text-slate-400 text-xs">Tidak ada data pengguna aplikasi.</div>`;
+          return;
+        }
+
+        container.innerHTML = list.map(u => {
+          const isActiveSession = u.id === clinicState.activeUserId;
+          const roleColor = u.role === 'Admin'
+            ? 'bg-navy text-white'
+            : u.role === 'Dokter'
+            ? 'bg-teal-600 text-white'
+            : u.role === 'Apoteker'
+            ? 'bg-indigo-600 text-white'
+            : 'bg-sky-600 text-white';
+
+          return `
+            <div class="card-soft p-4 ${isActiveSession ? 'ring-2 ring-teal-400' : ''}">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="px-2.5 py-0.5 rounded-full text-[9.5px] font-bold ${roleColor}">${u.role}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[9.5px] font-bold ${u.aktif ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-500'}">
+                      ${u.aktif ? 'Aktif' : 'Nonaktif'}
+                    </span>
+                    ${isActiveSession ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9px] font-extrabold">Sedang Login</span>' : ''}
+                  </div>
+                  <h4 class="text-[13.5px] font-extrabold text-navy mt-1.5 truncate">${u.nama}</h4>
+                  <p class="text-[10.5px] text-slate-500 mt-0.5">@${u.username} &bull; NIP: ${u.nip}</p>
+                </div>
+
+                <div class="flex flex-col gap-1.5 shrink-0">
+                  <button onclick="openAdminModal('edit', '${u.id}')" class="px-3 py-1.5 rounded-full bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-[10px] shadow-sm active:scale-95 transition">
+                    Ubah
+                  </button>
+                  ${!isActiveSession ? `
+                    <button onclick="requestDeleteAdminItem('pengguna', '${u.id}', '${u.nama.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-full bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-[10px] active:scale-95 transition">
+                      Hapus
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+
+              ${!isActiveSession && u.aktif ? `
+                <div class="mt-3 pt-2.5 border-t border-slate-100 flex justify-end">
+                  <button onclick="switchActiveUser('${u.id}')" class="px-3 py-1 rounded-full bg-blue-50 hover:bg-blue-100 text-navy font-bold text-[10px] transition">
+                    Ganti Login ke Akun Ini &rarr;
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function switchActiveUser(userId) {
+      const targetUser = clinicState.users.find(u => u.id === userId);
+      if (!targetUser) return;
+      if (!targetUser.aktif) {
+        showToast('Akun berstatus Nonaktif tidak dapat digunakan.', 'warning');
+        return;
+      }
+      clinicState.activeUserId = userId;
+      saveClinicState();
+      syncActiveUserUI();
+      renderAdminPanelContent();
+      showToast(`Beralih akun aktif ke ${targetUser.nama} (${targetUser.role})`);
+    }
+
+    /**
+     * OPEN MODAL FOR ADD / EDIT IN ADMIN PANEL
+     */
+    function openAdminModal(mode, editId = null) {
+      const tab = clinicState.adminActiveTab;
+
+      if (tab === 'pengguna' && !isCurrentUserAdmin()) {
+        showToast('Hanya peran Admin yang dapat menambah/mengubah pengguna!', 'warning');
+        return;
+      }
+
+      adminModalState = { mode, entityType: tab, editId };
+      const modal = document.getElementById('adminCrudModal');
+      const badge = document.getElementById('adminModalBadge');
+      const title = document.getElementById('adminModalTitle');
+      const form = document.getElementById('adminCrudForm');
+
+      const isEdit = mode === 'edit';
+
+      if (tab === 'pasien') {
+        const item = isEdit ? clinicState.patients.find(p => p.id === editId) : null;
+        badge.textContent = 'Master Pasien (WBP)';
+        title.textContent = isEdit ? 'Ubah Informasi Pasien' : 'Tambah Pasien Baru';
+
+        form.innerHTML = `
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap Pasien *</label>
+            <input type="text" name="name" required value="${item ? item.name : ''}" placeholder="Contoh: AHMAD FAUZI BIN RAHMAN" class="w-full h-10 px-3.5 rounded-2xl border border-slate-300 text-xs uppercase focus:outline-none focus:border-navy" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Blok Hunian *</label>
+              <input type="text" name="blok" required value="${item ? item.blok : ''}" placeholder="Contoh: C2 / M4" class="w-full h-10 px-3.5 rounded-2xl border border-slate-300 text-xs uppercase focus:outline-none focus:border-navy" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">No. Rekam Medis *</label>
+              <input type="text" name="noRm" required value="${item ? item.noRm : 'A2026-0000' + (clinicState.patients.length + 15)}" placeholder="A2026-000015" class="w-full h-10 px-3.5 rounded-2xl border border-slate-300 text-xs uppercase focus:outline-none focus:border-navy" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Lahir *</label>
+              <input type="text" name="tglLahir" required value="${item ? item.tglLahir : '15/06/1995'}" placeholder="DD/MM/YYYY" class="w-full h-10 px-3.5 rounded-2xl border border-slate-300 text-xs focus:outline-none focus:border-navy" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Alergi Obat</label>
+              <input type="text" name="alergiObat" value="${item ? item.alergiObat : 'Tidak Ada'}" placeholder="Tidak Ada / Nama Obat" class="w-full h-10 px-3.5 rounded-2xl border border-slate-300 text-xs focus:outline-none focus:border-navy" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Riwayat Diabetes</label>
+              <select name="hasDiabetes" class="w-full h-10 px-3 rounded-2xl border border-slate-300 text-xs bg-white focus:outline-none focus:border-navy">
+                <option value="false" ${item && !item.hasDiabetes ? 'selected' : ''}>Tidak Ada</option>
+                <option value="true" ${item && item.hasDiabetes ? 'selected' : ''}>Ya (Diabetes Melitus)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Riwayat Antibiotik</label>
+              <select name="hasAntibioticHistory" class="w-full h-10 px-3 rounded-2xl border border-slate-300 text-xs bg-white focus:outline-none focus:border-navy">
+                <option value="false" ${item && !item.hasAntibioticHistory ? 'selected' : ''}>Tidak Ada</option>
+                <option value="true" ${item && item.hasAntibioticHistory ? 'selected' : ''}>Ada Riwayat</option>
+              </select>
+            </div>
+          </div>
+          <div class="pt-3 flex gap-2">
+            <button type="button" onclick="closeAdminModal()" class="flex-1 py-3 rounded-full bg-slate-100 text-slate-700 font-bold text-xs">Batal</button>
+            <button type="submit" class="flex-1 py-3 rounded-full bg-[#37D080] text-white font-bold text-xs shadow-md">Simpan Pasien</button>
+          </div>
+        `;
+      }
+
+      else if (tab === 'penyakit') {
+        const item = isEdit ? clinicState.diseases.find(d => d.id === editId) : null;
+        badge.textContent = 'Master Jenis Penyakit';
+        title.textContent = isEdit ? 'Ubah Jenis Penyakit / Gejala' : 'Tambah Jenis Penyakit Baru';
+
+        form.innerHTML = `
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Kode Gejala *</label>
+              <input type="text" name="kode" required value="${item ? item.kode : 'GJ-0' + (clinicState.diseases.length + 1)}" placeholder="GJ-09" class="w-full h-10 px-3.5 rounded-2xl border border-slate-300 text-xs uppercase focus:outline-none focus:border-navy" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Kategori *</label>
+              <select name="kategori" class="w-full h-10 px-3 rounded-2xl border border-slate-300 text-xs bg-white focus:outline-none focus:border-navy">
+                ${['Umum', 'ISPA', 'Dermatologi', 'Gastro', 'Kardiovaskular', 'Neurologi', 'Muskuloskeletal'].map(k =>
+                  `<option value="${k}" ${item && item.kategori === k ? 'selected' : ''}>${k}</option>`
+                ).join('')}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nama Penyakit / Gejala *</label>
+            <input type="text" name="nama" required value="${item ? item.nama : ''}" placeholder="Contoh: Asma / Sesak Napas" class="w-full h-10 px-3.5 rounded-2xl border border-slate-300 text-xs focus:outline-none focus:border-navy" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Keterangan Klinis</label>
+            <input type="text" name="keterangan" value="${item ? item.keterangan : ''}" placeholder="Deskripsi singkat gejala atau penanganan" class="w-full h-10 px-3.5 rounded-2xl border border-slate-300 text-xs focus:outline-none focus:border-navy" />
+          </div>
+          <div class="pt-3 flex gap-2">
+            <button type="button" onclick="closeAdminModal()" class="flex-1 py-3 rounded-full bg-slate-100 text-slate-700 font-bold text-xs">Batal</button>
+            <button type="submit" class="flex-1 py-3 rounded-full bg-[#37D080] text-white font-bold text-xs shadow-md">Simpan Penyakit</button>
+          </div>
+        `;
+      }
+
+      else if (tab === 'obat') {
+        const item = isEdit ? clinicState.medicines.find(m => m.id === editId) : null;
+        badge.textContent = 'Master Jenis Obat';
+        title.textContent = isEdit ? 'Ubah Data Obat Klinik' : 'Tambah Jenis Obat Baru';
+
+        form.innerHTML = `
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Kode Obat *</label>
+              <input type="text" name="kode" required value="${item ? item.kode : 'OB-00' + (clinicState.medicines.length + 1)}" placeholder="OB-009" class="w-full h-10 px-3.5 rounded-2xl border border-slate-300 text-xs uppercase focus:outline-none focus:border-navy" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Satuan Sediaan *</label>
+              <select name="satuan" class="w-full h-10 px-3 rounded-2xl border border-slate-300 text-xs bg-white focus:outline-none focus:border-navy">
+                ${['Tablet', 'Kapsul', 'Sirup', 'Botol', 'Tube', 'Batang', 'Sachet'].map(s =>
+                  `<option value="${s}" ${item && item.satuan === s ? 'selected' : ''}>${s}</option>`
+                ).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="col-span-2">
+              <label class="block text-xs font-bold text-slate-700 mb-1">Nama Obat *</label>
+              <input type="text" name="nama" required value="${item ? item.nama : ''}" placeholder="Contoh: Ibuprofen 400mg" class="w-full h-10 px-3.5 rounded-2xl border border-slate-300 text-xs focus:outline-none focus:border-navy" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Stok *</label>
+              <input type="number" name="stok" required min="0" value="${item ? item.stok : 100}" class="w-full h-10 px-3 rounded-2xl border border-slate-300 text-xs focus:outline-none focus:border-navy" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Keterangan / Kegunaan</label>
+            <input type="text" name="keterangan" value="${item ? item.keterangan : ''}" placeholder="Indikasi atau catatan dosis" class="w-full h-10 px-3.5 rounded-2xl border border-slate-300 text-xs focus:outline-none focus:border-navy" />
+          </div>
+          <div class="pt-3 flex gap-2">
+            <button type="button" onclick="closeAdminModal()" class="flex-1 py-3 rounded-full bg-slate-100 text-slate-700 font-bold text-xs">Batal</button>
+            <button type="submit" class="flex-1 py-3 rounded-full bg-[#37D080] text-white font-bold text-xs shadow-md">Simpan Obat</button>
+          </div>
+        `;
+      }
+
+      else if (tab === 'pengguna') {
+        const item = isEdit ? clinicState.users.find(u => u.id === editId) : null;
+        badge.textContent = 'Manajemen Pengguna';
+        title.textContent = isEdit ? 'Ubah Pengguna Aplikasi' : 'Tambah Pengguna Baru';
+
+        form.innerHTML = `
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap &amp; Gelar *</label>
+            <input type="text" name="nama" required value="${item ? item.nama : ''}" placeholder="Contoh: Ns. Dina Marlina, S.Kep" class="w-full h-10 px-3.5 rounded-2xl border border-slate-300 text-xs focus:outline-none focus:border-navy" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Username *</label>
+              <input type="text" name="username" required value="${item ? item.username : ''}" placeholder="perawat.dina" class="w-full h-10 px-3.5 rounded-2xl border border-slate-300 text-xs lowercase focus:outline-none focus:border-navy" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">NIP / ID Petugas *</label>
+              <input type="text" name="nip" required value="${item ? item.nip : '199501012022032001'}" class="w-full h-10 px-3.5 rounded-2xl border border-slate-300 text-xs focus:outline-none focus:border-navy" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Peran / Role *</label>
+              <select name="role" class="w-full h-10 px-3 rounded-2xl border border-slate-300 text-xs bg-white focus:outline-none focus:border-navy">
+                ${['Admin', 'Pendaftaran', 'Dokter', 'Apoteker'].map(r =>
+                  `<option value="${r}" ${item && item.role === r ? 'selected' : ''}>${r}</option>`
+                ).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Status Akun *</label>
+              <select name="aktif" class="w-full h-10 px-3 rounded-2xl border border-slate-300 text-xs bg-white focus:outline-none focus:border-navy">
+                <option value="true" ${!item || item.aktif ? 'selected' : ''}>Aktif</option>
+                <option value="false" ${item && !item.aktif ? 'selected' : ''}>Nonaktif</option>
+              </select>
+            </div>
+          </div>
+          <div class="pt-3 flex gap-2">
+            <button type="button" onclick="closeAdminModal()" class="flex-1 py-3 rounded-full bg-slate-100 text-slate-700 font-bold text-xs">Batal</button>
+            <button type="submit" class="flex-1 py-3 rounded-full bg-[#37D080] text-white font-bold text-xs shadow-md">Simpan Pengguna</button>
+          </div>
+        `;
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeAdminModal() {
+      document.getElementById('adminCrudModal').classList.add('hidden');
+    }
+
+    function handleAdminFormSubmit(event) {
+      event.preventDefault();
+      const formData = new FormData(event.target);
+      const { mode, entityType, editId } = adminModalState;
+
+      if (entityType === 'pasien') {
+        const payload = {
+          name: formData.get('name').trim().toUpperCase(),
+          blok: formData.get('blok').trim().toUpperCase(),
+          noRm: formData.get('noRm').trim().toUpperCase(),
+          tglLahir: formData.get('tglLahir').trim(),
+          alergiObat: formData.get('alergiObat').trim() || 'Tidak Ada',
+          hasDiabetes: formData.get('hasDiabetes') === 'true',
+          hasAntibioticHistory: formData.get('hasAntibioticHistory') === 'true'
+        };
+
+        if (mode === 'add') {
+          clinicState.patients.unshift({
+            id: 'p' + Date.now(),
+            ...payload,
+            regStatus: 'Belum terdaftar',
+            inQueue: true,
+            queueOrder: clinicState.patients.length + 1,
+            examStatus: 'Belum terdaftar',
+            obatStatus: 'Belum terdaftar',
+            activeExam: {
+              tanggal: '27 / 11 / 2026',
+              gejala: [],
+              keluhan: '',
+              catatan: '',
+              resep: []
+            },
+            history: []
+          });
+          showToast(`Pasien ${payload.name} berhasil ditambahkan!`);
+        } else {
+          const idx = clinicState.patients.findIndex(p => p.id === editId);
+          if (idx !== -1) {
+            clinicState.patients[idx] = { ...clinicState.patients[idx], ...payload };
+            showToast(`Data pasien ${payload.name} berhasil diperbarui!`);
+          }
+        }
+      }
+
+      else if (entityType === 'penyakit') {
+        const payload = {
+          kode: formData.get('kode').trim().toUpperCase(),
+          kategori: formData.get('kategori'),
+          nama: formData.get('nama').trim(),
+          keterangan: formData.get('keterangan').trim()
+        };
+
+        if (mode === 'add') {
+          clinicState.diseases.push({ id: 'd' + Date.now(), ...payload });
+          showToast(`Jenis penyakit "${payload.nama}" ditambahkan!`);
+        } else {
+          const idx = clinicState.diseases.findIndex(d => d.id === editId);
+          if (idx !== -1) {
+            clinicState.diseases[idx] = { ...clinicState.diseases[idx], ...payload };
+            showToast(`Jenis penyakit "${payload.nama}" diperbarui!`);
+          }
+        }
+      }
+
+      else if (entityType === 'obat') {
+        const payload = {
+          kode: formData.get('kode').trim().toUpperCase(),
+          satuan: formData.get('satuan'),
+          nama: formData.get('nama').trim(),
+          stok: parseInt(formData.get('stok'), 10) || 0,
+          keterangan: formData.get('keterangan').trim()
+        };
+
+        if (mode === 'add') {
+          clinicState.medicines.push({ id: 'm' + Date.now(), ...payload });
+          showToast(`Obat "${payload.nama}" berhasil ditambahkan!`);
+        } else {
+          const idx = clinicState.medicines.findIndex(m => m.id === editId);
+          if (idx !== -1) {
+            clinicState.medicines[idx] = { ...clinicState.medicines[idx], ...payload };
+            showToast(`Data obat "${payload.nama}" diperbarui!`);
+          }
+        }
+      }
+
+      else if (entityType === 'pengguna') {
+        const payload = {
+          nama: formData.get('nama').trim(),
+          username: formData.get('username').trim().toLowerCase(),
+          nip: formData.get('nip').trim(),
+          role: formData.get('role'),
+          aktif: formData.get('aktif') === 'true'
+        };
+
+        if (mode === 'add') {
+          clinicState.users.push({ id: 'u' + Date.now(), ...payload });
+          showToast(`Pengguna "${payload.nama}" berhasil ditambahkan!`);
+        } else {
+          const idx = clinicState.users.findIndex(u => u.id === editId);
+          if (idx !== -1) {
+            clinicState.users[idx] = { ...clinicState.users[idx], ...payload };
+            showToast(`Data pengguna "${payload.nama}" diperbarui!`);
+          }
+        }
+      }
+
+      saveClinicState();
+      syncActiveUserUI();
+      closeAdminModal();
+      renderAdminPanelContent();
+    }
+
+    /**
+     * DELETE CONFIRMATION IN ADMIN PANEL
+     */
+    function requestDeleteAdminItem(entityType, id, labelName) {
+      if (entityType === 'pengguna' && !isCurrentUserAdmin()) {
+        showToast('Hanya peran Admin yang dapat menghapus pengguna!', 'warning');
+        return;
+      }
+
+      const modal = document.getElementById('adminDeleteConfirmModal');
+      document.getElementById('adminDeleteConfirmText').textContent = `Anda akan menghapus "${labelName}" dari master data klinik.`;
+
+      const confirmBtn = document.getElementById('confirmDeleteBtn');
+      confirmBtn.onclick = () => {
+        if (entityType === 'pasien') {
+          clinicState.patients = clinicState.patients.filter(p => p.id !== id);
+        } else if (entityType === 'penyakit') {
+          clinicState.diseases = clinicState.diseases.filter(d => d.id !== id);
+        } else if (entityType === 'obat') {
+          clinicState.medicines = clinicState.medicines.filter(m => m.id !== id);
+        } else if (entityType === 'pengguna') {
+          clinicState.users = clinicState.users.filter(u => u.id !== id);
+        }
+
+        saveClinicState();
+        closeDeleteConfirmModal();
+        renderAdminPanelContent();
+        showToast(`"${labelName}" berhasil dihapus.`);
+      };
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeDeleteConfirmModal() {
+      document.getElementById('adminDeleteConfirmModal').classList.add('hidden');
+    }
+
+    // Initialize App on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      syncActiveUserUI();
+      navigateTo('home');
+    });
+  </script>
+</body>
+</html>
